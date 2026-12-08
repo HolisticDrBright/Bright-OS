@@ -4,7 +4,6 @@ import type { DecisionVia } from "@/types/db";
 import { decideDecision, normalizeAction } from "@/lib/decisions";
 import { buildMetricsSummary } from "@/lib/metrics";
 import { composeBriefing } from "@/workers/daily-briefing";
-import { hermesConfigured } from "@/lib/hermes";
 import { env } from "@/lib/env";
 import { MEMORY_KINDS, recallMemories, rememberMemory } from "./brain-memory";
 
@@ -19,13 +18,13 @@ export const COMMAND_TOOLS: Anthropic.Tool[] = [
   {
     name: "create_task",
     description:
-      "Create a task on the command board. Lane rules: COWORK=analysis/drafts, CODEX=verification/board, OPENCLAW=execution (ONE narrow WordPress/exec action per task), HERMES=memory/research, ALYSSA=human-only tasks.",
+      "Create a task on the command board. Lane rules: COWORK=analysis/drafts, CODEX=verification/board, DR. BRIGHT=approval, ALYSSA=human-only tasks.",
     input_schema: {
       type: "object",
       properties: {
         title: { type: "string", description: "Short imperative task title, prefixed with brand when relevant" },
         brand: { type: "string", description: "Brand name fragment, e.g. 'AI Longevity Pro', 'QCL'" },
-        agent: { type: "string", description: "Agent name/kind: codex|cowork|openclaw|hermes|va" },
+        agent: { type: "string", description: "Agent name/kind: codex|cowork|va|dr. bright" },
         due_at: { type: "string", description: "ISO date (YYYY-MM-DD) when due, optional" },
       },
       required: ["title"],
@@ -65,7 +64,7 @@ export const COMMAND_TOOLS: Anthropic.Tool[] = [
   {
     name: "search_memory",
     description:
-      "Search long-term memory: typed memories (semantic recall), the local daily memory log, and Hermes full-session recall. Use for 'what did we learn/decide about X' or anything the operator expects you to remember.",
+      "Search long-term memory: typed memories (semantic recall), the local daily memory log. Use for 'what did we learn/decide about X' or anything the operator expects you to remember.",
     input_schema: {
       type: "object",
       properties: { query: { type: "string" } },
@@ -266,33 +265,6 @@ async function searchMemory(query: string, ctx: ToolContext) {
     parts.push(
       `LOCAL DAILY LOG:\n${logs.map((l) => `[${l.day}] ${l.content_md.slice(0, 300)}`).join("\n")}`,
     );
-  }
-
-  if (hermesConfigured()) {
-    try {
-      const f = ctx.fetchImpl ?? fetch;
-      const res = await f(`${env.hermesUrl.replace(/\/$/, "")}/v1/responses`, {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${env.hermesApiKey}`,
-          "content-type": "application/json",
-          "x-hermes-session-key": "brightos",
-        },
-        body: JSON.stringify({
-          model: env.hermesModel,
-          input: `Search your memory and session history for: "${query}". Reply with the most relevant facts, max 200 words. If nothing relevant, say "no memory".`,
-          conversation: "brightos-memory",
-        }),
-      });
-      if (res.ok) {
-        const body = (await res.json()) as { output_text?: string };
-        if (body.output_text) parts.push(`HERMES:\n${body.output_text}`);
-      } else {
-        parts.push(`HERMES: unreachable (${res.status})`);
-      }
-    } catch (e) {
-      parts.push(`HERMES: unreachable (${e instanceof Error ? e.message : e})`);
-    }
   }
 
   return {
