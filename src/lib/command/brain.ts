@@ -4,7 +4,6 @@ import { checkCostBreaker } from "@/lib/guardrails";
 import { client, logOsSession } from "@/lib/claude/client";
 import { computeCostUsd, sumUsage, type UsageLike } from "@/lib/claude/pricing";
 import { composeBriefing } from "@/workers/daily-briefing";
-import { hermesConfigured, postSessionSummary, research, storeResearchAsTask } from "@/lib/hermes";
 import { loadBrainFile } from "./brain-files";
 import { extractMemories, topMemories } from "./brain-memory";
 import { loadWorkingMemory, renderWorkingMemory, updateWorkingMemory } from "./working-memory";
@@ -36,7 +35,7 @@ export { __resetAnthropicClient } from "@/lib/claude/client";
 const CORE_RULES = `You are BRIGHT OS ("Jarvis"), mission control for Dr. Brandon Bright's one-person, multi-brand business run by AI agents with human approval.
 
 LANE RULES (non-negotiable — the API enforces them; never work around them):
-- COWORK: analysis and drafts. CODEX: verification and board-keeping. OPENCLAW "JARVIS": execution — exactly ONE narrow WordPress/exec action per task. HERMES: memory and research. ALYSSA (VA): tasks only a human can do.
+- COWORK: analysis, research and drafts. CODEX: engineering and verification. ALYSSA (VA): human operations. DR. BRIGHT: owner and sole final approver.
 - Single-manager reporting: every task has exactly one assigned agent; agents never task each other.
 - Nothing publishes without an approved decision. Tasks cannot reach verified with unverified claims; claims need a source_url.
 - Medical/regulatory content ALWAYS requires human approval via the HUD or Telegram buttons. The decide tool refuses those — that is a code rule, not your judgment call.
@@ -205,44 +204,13 @@ export async function runCommandBrain(text: string, ctx: CommandContext): Promis
     if (intent === "research") researchQuery = trimmed;
   }
 
-  // RESEARCH LANE → HERMES (results come back as a task with claims[]).
   if (researchQuery) {
-    if (!hermesConfigured()) {
-      const reply = "HERMES is not configured (set HERMES_URL + HERMES_API_KEY) — research lane offline.";
-      await logSession(ctx, env.classifyModel, usage, haikuCost, (Date.now() - started) / 1000);
-      return { reply, actions: [{ tool: "research", detail: "hermes-offline" }], cost_usd: haikuCost };
-    }
-    try {
-      const result = await research(researchQuery);
-      const stored = await storeResearchAsTask(ctx.db, researchQuery, result);
-      await logSession(ctx, env.classifyModel, usage, haikuCost, (Date.now() - started) / 1000, stored.taskId);
-      const flaggedNote =
-        stored.flagged > 0
-          ? `\n⚑ ${stored.flagged} claim(s) arrived WITHOUT a source_url — stored flagged (verified=false, cannot verify until sourced).`
-          : "";
-      return {
-        reply: `HERMES research complete → task "${result.task_title}" with ${result.claims.length} claims (all pending CODEX verification).${flaggedNote}\n\n${result.summary}`,
-        actions: [{ tool: "research", detail: stored.taskId }],
-        cost_usd: haikuCost,
-      };
-    } catch (e) {
-      await logSession(ctx, env.classifyModel, usage, haikuCost, (Date.now() - started) / 1000);
-      return {
-        reply: `HERMES research failed: ${e instanceof Error ? e.message : e}`,
-        actions: [{ tool: "research", detail: "error" }],
-        cost_usd: haikuCost,
-      };
-    }
-  }
-
-  if (intent === "brief") {
-    const briefing = await composeBriefing(ctx.db);
+    const result = await queueResearch(ctx, researchQuery, haikuCost);
     await logSession(ctx, env.classifyModel, usage, haikuCost, (Date.now() - started) / 1000);
-    return { reply: briefing.markdown, actions: [{ tool: "brief", detail: briefing.day }], cost_usd: haikuCost };
+    return result;
   }
 
   const dynamicContext = await loadDynamicContext(ctx);
-
   // CHAT/BYE LANE → one tool-less claude-sonnet-5 call (fast conversational reply).
   if (intent === "chat" || intent === "bye") {
     const response = await client().messages.create({
@@ -325,15 +293,13 @@ async function recordActLane(
     meta: { via: ctx.via, actions, cost_usd: costUsd },
   });
 
-  // Grow Hermes' curated memory with this session (fire-and-forget).
-  postSessionSummary(
-    `BRIGHT OS command session (${new Date().toISOString().slice(0, 16)}, via ${ctx.via})\nOperator: ${trimmed}\nActions: ${actions.map((a) => `${a.tool}(${a.detail})`).join(", ") || "none"}\nReply: ${reply.slice(0, 400)}`,
-  ).catch(() => {});
+
+  // No external session forwarding.
 }
 
 /** Progress label for the lane we're about to run (shown in the HUD). */
 function laneStatus(intent: Intent, researchQuery: string | null): string {
-  if (researchQuery) return "HERMES researching…";
+  if (researchQuery) return "Queuing Cowork research…";
   if (intent === "brief") return "composing briefing…";
   if (intent === "chat" || intent === "bye") return "…";
   return "thinking…";
@@ -405,47 +371,13 @@ export async function runCommandBrainStream(
   }
   emit({ type: "status", text: laneStatus(intent, researchQuery), lane: researchQuery ? "research" : intent });
 
-  // RESEARCH LANE → HERMES (results come back as a task with claims[]).
   if (researchQuery) {
-    if (!hermesConfigured()) {
-      await logSession(ctx, env.classifyModel, usage, haikuCost, (Date.now() - started) / 1000);
-      return finish({
-        reply: "HERMES is not configured (set HERMES_URL + HERMES_API_KEY) — research lane offline.",
-        actions: [{ tool: "research", detail: "hermes-offline" }],
-        cost_usd: haikuCost,
-      });
-    }
-    try {
-      const result = await research(researchQuery);
-      const stored = await storeResearchAsTask(ctx.db, researchQuery, result);
-      await logSession(ctx, env.classifyModel, usage, haikuCost, (Date.now() - started) / 1000, stored.taskId);
-      const flaggedNote =
-        stored.flagged > 0
-          ? `\n⚑ ${stored.flagged} claim(s) arrived WITHOUT a source_url — stored flagged (verified=false, cannot verify until sourced).`
-          : "";
-      return finish({
-        reply: `HERMES research complete → task "${result.task_title}" with ${result.claims.length} claims (all pending CODEX verification).${flaggedNote}\n\n${result.summary}`,
-        actions: [{ tool: "research", detail: stored.taskId }],
-        cost_usd: haikuCost,
-      });
-    } catch (e) {
-      await logSession(ctx, env.classifyModel, usage, haikuCost, (Date.now() - started) / 1000);
-      return finish({
-        reply: `HERMES research failed: ${e instanceof Error ? e.message : e}`,
-        actions: [{ tool: "research", detail: "error" }],
-        cost_usd: haikuCost,
-      });
-    }
-  }
-
-  if (intent === "brief") {
-    const briefing = await composeBriefing(ctx.db);
+    const result = await queueResearch(ctx, researchQuery, haikuCost);
     await logSession(ctx, env.classifyModel, usage, haikuCost, (Date.now() - started) / 1000);
-    return finish({ reply: briefing.markdown, actions: [{ tool: "brief", detail: briefing.day }], cost_usd: haikuCost });
+    return finish(result);
   }
 
   const dynamicContext = await loadDynamicContext(ctx);
-
   // CHAT/BYE LANE → one tool-less streamed call. Deltas flow to the HUD, which
   // speaks them sentence-by-sentence for a conversational back-and-forth.
   if (intent === "chat" || intent === "bye") {
@@ -525,4 +457,15 @@ export async function runCommandBrainStream(
   afterTurn(ctx, trimmed, reply);
 
   return finish({ reply: reply || "done (no reply text)", actions, cost_usd: costUsd }, true);
+}
+
+async function queueResearch(ctx: CommandContext, query: string, cost_usd: number): Promise<CommandResult> {
+  const {data} = await ctx.db.from("agents").select("id").eq("name","COWORK").maybeSingle();
+  const saved = data && await ctx.db.from("tasks").insert({
+    title: "Research: "+query.slice(0,100), agent_id:data.id, status:"assigned",source:"chat",
+    obsidian_path:"Tasks/Relay-"+crypto.randomUUID()+".md",
+    frontmatter:{relay_from:"Dr. Bright",relay_to:"Cowork",relay_text:query}
+  });
+  if (!saved || saved.error) return {reply:"Could not queue Cowork research.",actions:[],cost_usd};
+  return {reply:"Queued for Cowork. Research is pending.",actions:[{tool:"create_task",detail:"Cowork research"}],cost_usd};
 }
