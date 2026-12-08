@@ -225,60 +225,21 @@ describe("runCommandBrain", () => {
     expect(out.reply).toContain("Approved");
   });
 
-  it("/research routes to HERMES and stores flagged claims", async () => {
-    process.env.HERMES_URL = "http://hermes:8642";
-    process.env.HERMES_API_KEY = "k";
-    let claims: Record<string, unknown>[] = [];
-    dbHolder.db = createMockDb(
-      baseTables({
-        agents: () => ({ data: [{ id: uuid(11) }] }),
-        tasks: (op) =>
-          op.method === "insert" ? { data: { id: uuid(2), title: "Research: X sentiment" } } : { data: [] },
-        claims: (op) => {
-          claims = op.payload as Record<string, unknown>[];
-          return { data: [] };
-        },
-      }),
-    );
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify({
-            output_text: JSON.stringify({
-              task_title: "X sentiment on peptide bans",
-              summary: "mixed but trending negative",
-              claims: [
-                { claim_text: "WADA listed", source_url: "https://wada.example/x" },
-                { claim_text: "unsourced rumor", source_url: null },
-              ],
-            }),
-          }),
-          { status: 200 },
-        ),
-      ),
-    );
-
-    const out = await runCommandBrain("/research X sentiment on peptide bans", {
-      db: asDb(dbHolder.db),
-      via: "web",
-    });
-
-    expect(claims).toHaveLength(2);
-    expect(claims.every((c) => c.verified === false)).toBe(true);
-    expect(out.reply).toContain("1 claim(s) arrived WITHOUT a source_url");
-    expect(anthropicState.requests).toHaveLength(0); // research lane spends no Claude tokens
-
-    vi.unstubAllGlobals();
-    delete process.env.HERMES_URL;
-    delete process.env.HERMES_API_KEY;
+  it("queues research for Cowork without calling a model", async () => {
+    let inserted: unknown;
+    dbHolder.db=createMockDb(baseTables({
+      agents:()=>({data:{id:uuid(11)}}),
+      tasks:op=>{inserted=op.payload;return {data:[]};}
+    }));
+    const out=await runCommandBrain("/research X sentiment",{db:asDb(dbHolder.db),via:"web"});
+    expect(out.reply).toContain("Queued for Cowork");
+    expect(inserted).toMatchObject({agent_id:uuid(11),frontmatter:{relay_to:"Cowork",relay_text:"X sentiment"}});
+    expect(anthropicState.requests).toHaveLength(0);
   });
-
-  it("reports the research lane offline when Hermes is unconfigured", async () => {
-    delete process.env.HERMES_URL;
-    dbHolder.db = createMockDb(baseTables());
-    const out = await runCommandBrain("/research anything", { db: asDb(dbHolder.db), via: "web" });
-    expect(out.reply).toContain("not configured");
+  it("reports an unavailable Cowork recipient", async () => {
+    dbHolder.db=createMockDb(baseTables({agents:()=>({data:null})}));
+    const out=await runCommandBrain("/research anything",{db:asDb(dbHolder.db),via:"web"});
+    expect(out.reply).toContain("Could not queue");
   });
 });
 
