@@ -46,7 +46,7 @@ export function getAgentActor(req: NextRequest): Actor | null {
   } catch {
     return null; // no token configured → no agent access
   }
-  if (!token || !agentName || !timingSafeEq(token, expected)) return null;
+  if (!token || !/^(codex|cowork)$/i.test(agentName) || !timingSafeEq(token, expected)) return null;
   return { type: "agent", agentName };
 }
 
