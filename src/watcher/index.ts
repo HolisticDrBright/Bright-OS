@@ -40,7 +40,10 @@ async function writeTaskFile(task: TaskRow): Promise<void> {
   const full = path.resolve(env.obsidianVaultPath, task.obsidian_path);
   const rel = path.relative(vaultTasksDir(), full);
   if (rel.startsWith("..") || path.isAbsolute(rel) || !/\.md$/i.test(rel)) throw new Error("Invalid vault path");
-  const existing = await fs.readFile(full, "utf8").catch(() => null);
+  const existing = await fs.readFile(full, "utf8").catch((error) => {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  });
   const [agents, brands] = await Promise.all([
     db.from("agents").select("id,name"),
     db.from("brands").select("id,name"),
@@ -48,7 +51,9 @@ async function writeTaskFile(task: TaskRow): Promise<void> {
   const agentName = agents.data?.find((a) => a.id === task.agent_id)?.name ?? null;
   const brandName = brands.data?.find((b) => b.id === task.brand_id)?.name ?? null;
   await fs.mkdir(path.dirname(full), { recursive: true });
-  await fs.writeFile(full, renderNoteWriteback(existing, task, { agentName, brandName }), "utf8");
+  if (existing !== null && await fs.readFile(full,"utf8") !== existing)
+    throw new Error("Concurrent vault edit, skipping write");
+  await fs.writeFile(full, renderNoteWriteback(existing, task, { agentName, brandName }), {encoding:"utf8",flag:existing === null ? "wx" : "w"});
 }
 
 async function handleFile(fullPath: string): Promise<void> {
@@ -57,9 +62,16 @@ async function handleFile(fullPath: string): Promise<void> {
     const [content, stat] = await Promise.all([fs.readFile(fullPath, "utf8"), fs.stat(fullPath)]);
     const outcome = await syncNoteToDb(db, { relPath, content, mtime: stat.mtime });
     switch (outcome.kind) {
-      case "created":
+      case "created": {
+        const {data: created, error} = await db.from("tasks").select("*").eq("id", outcome.taskId).single();
+        if (error || !created) throw error ?? new Error("Missing newly inserted task");
+        if (await fs.readFile(fullPath,"utf8") !== content) {
+          return handleFile(fullPath);
+        }
+        await writeTaskFile(created as TaskRow);
         console.log(`[watcher] + task from note: ${relPath}`);
         break;
+      }
       case "db_updated":
         console.log(`[watcher] note → db (${outcome.fields.join(",")}): ${relPath}`);
         break;
