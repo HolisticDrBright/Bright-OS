@@ -115,7 +115,10 @@ import { useEffect, useState } from "react";
 
 export default function AnalyticsView({ hud }: { hud: ReturnType<typeof useHud> }) {
   const [usage, setUsage] = useState(["100","95","Reported Dec 8, 2026"]);
-  const [to, setTo] = useState("Claude");
+  const names=["Codex","Cowork","VA","Dr. Bright"];
+  const alias=(x:unknown)=>x==="Claude"?"Cowork":x==="ChatGPT"?"Codex":String(x);
+  const [to,setTo]=useState("Cowork");
+  const [from,setFrom]=useState("Dr. Bright");
   const [project,setProject] = useState("");
   const [message,setMessage] = useState("");
   const [notice,setNotice] = useState("");
@@ -127,15 +130,14 @@ export default function AnalyticsView({ hud }: { hud: ReturnType<typeof useHud> 
       if(Array.isArray(saved) && saved.length===3 && saved.every(x=>typeof x==="string")) setUsage(saved);
     } catch { setNotice("Local usage history unavailable."); }
   },[]);
-  const from = to==="Claude" ? "ChatGPT" : "Claude";
-  const rows = hud.tasks.filter(t=>["Claude","ChatGPT"].includes(String(t.frontmatter?.relay_to)) &&
-    (filter==="All" || t.frontmatter.relay_to===filter));
+  const rows = hud.tasks.filter(t=>names.includes(alias(t.frontmatter?.relay_to)) &&
+    (filter==="All" || alias(t.frontmatter.relay_to)===filter));
   const field = {background:"#0b1b29",color:"#e5f6ff",border:"1px solid #345369",padding:8,borderRadius:6};
   async function queue(){
     setBusy(true);
     try {
       const res=await fetch("/api/tasks",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({title:project.trim(),obsidian_path:"Tasks/Relay-"+crypto.randomUUID()+".md",
+        body:JSON.stringify({title:project.trim(),agent:to==="VA"?"ALYSSA":to,obsidian_path:"Tasks/Relay-"+crypto.randomUUID()+".md",
           frontmatter:{relay_from:from,relay_to:to,relay_text:message.trim()}})});
       if(!res.ok) throw Error();
       setMessage(""); setFilter("All"); hud.refresh(); setNotice("Queued in Bright OS. Vault delivery requires the watcher.");
@@ -158,25 +160,24 @@ export default function AnalyticsView({ hud }: { hud: ReturnType<typeof useHud> 
       <h2 style={{marginTop:20,color:C.cyan}}>Shared handoffs</h2>
       <p>Drafts only. No automatic model calls. Keep patient data and credentials out.</p>
       <form style={{display:"grid",gap:8}} onSubmit={e=>{e.preventDefault();void queue();}}>
-        <select aria-label="Direction" style={field} value={to} onChange={e=>setTo(e.target.value)}>
-          <option value="Claude">ChatGPT → Claude</option><option value="ChatGPT">Claude → ChatGPT</option>
-        </select>
+        <label>From <select style={field} value={from} onChange={e=>setFrom(e.target.value)}>{names.map(x=><option key={x}>{x}</option>)}</select></label>
+        <label>To <select style={field} value={to} onChange={e=>setTo(e.target.value)}>{names.map(x=><option key={x}>{x}</option>)}</select></label>
         <input style={field} aria-label="Project" placeholder="Project / task" value={project} maxLength={120} onChange={e=>setProject(e.target.value)}/>
         <textarea style={field} aria-label="Handoff" rows={4} maxLength={6000} placeholder="What changed, evidence or commit, blockers, next step, approval needed" value={message} onChange={e=>setMessage(e.target.value)}/>
-        <button style={field} disabled={busy||!message.trim()||!project.trim()}>{busy?"Saving…":"Queue handoff"}</button>
+        <button style={field} disabled={busy||from===to||!message.trim()||!project.trim()}>{busy?"Saving…":"Queue handoff"}</button>
       </form>
       <p role="status">{notice}</p>
-      <label>Recipient <select style={field} value={filter} onChange={e=>setFilter(e.target.value)}>{["All","ChatGPT","Claude"].map(x=><option key={x}>{x}</option>)}</select></label>
+      <label>Recipient <select style={field} value={filter} onChange={e=>setFilter(e.target.value)}>{["All",...names].map(x=><option key={x}>{x}</option>)}</select></label>
       {!rows.length && <p>No matching handoffs in recent tasks.</p>}
       {rows.map(t=>{
         const body=String(t.frontmatter.relay_text??"");
-        const sender=String(t.frontmatter.relay_from);
+        const sender=alias(t.frontmatter.relay_from);
         return <details key={t.id} style={{padding:10,borderBottom:"1px solid #345369"}}>
-          <summary>{sender} → {String(t.frontmatter.relay_to)} · {t.title} · {t.status} · {new Date(t.created_at).toLocaleString()}</summary>
+          <summary>{sender} → {alias(t.frontmatter.relay_to)} · {t.title} · {t.status} · {new Date(t.created_at).toLocaleString()}</summary>
           <p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{body}</p>
           <p>{t.obsidian_path} · {t.frontmatter.brightos_synced_at?"Sync marker recorded":"Awaiting sync"}</p>
           <button style={field} onClick={()=>navigator.clipboard.writeText(t.title+"\n"+body).then(()=>setNotice("Copied."),()=>setNotice("Select the text manually."))}>Copy brief</button>
-          <button style={field} disabled={!!message||busy} onClick={()=>{setTo(sender==="Claude"?"Claude":"ChatGPT");setProject(t.title);setMessage("In reply to "+t.id+"\n");}}>Reply</button>
+          <button style={field} disabled={!!message||busy} onClick={()=>{setFrom(alias(t.frontmatter.relay_to));setTo(sender);setProject(t.title);setMessage("In reply to "+t.id+"\n");}}>Reply</button>
         </details>;
       })}
     </section>
