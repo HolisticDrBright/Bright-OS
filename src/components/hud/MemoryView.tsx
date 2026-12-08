@@ -122,7 +122,7 @@ export default function MemoryView({
             ))}
             {entries.length === 0 && (
               <div style={{ fontFamily: F.mono, fontSize: 11, color: C.dim, padding: 12 }}>
-                daily log is empty — Hermes and the workers write here; POST /api/memory to seed
+                daily log is empty — Bright OS workers write here; POST /api/memory to seed
               </div>
             )}
           </div>
