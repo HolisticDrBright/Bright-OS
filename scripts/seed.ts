@@ -18,20 +18,7 @@ const db = createClient(url, key, { auth: { persistSession: false } });
 const AGENTS = [
   { name: "CODEX", role: "VERIFIER · BOARD-KEEPER", kind: "claude", status: "idle" },
   { name: "COWORK", role: "ANALYST · WRITER", kind: "claude", status: "idle" },
-  {
-    name: 'OPENCLAW "JARVIS"',
-    role: "EXECUTOR",
-    kind: "openclaw",
-    status: "idle",
-    endpoint_url: process.env.OPENCLAW_URL ?? null,
-  },
-  {
-    name: "HERMES",
-    role: "MEMORY · RESEARCH",
-    kind: "hermes",
-    status: "idle",
-    endpoint_url: process.env.HERMES_URL ?? null,
-  },
+  { name: "DR. BRIGHT", role: "OWNER · FINAL APPROVAL", kind: "human", status: "idle" },
   { name: "ALYSSA · VA", role: "HUMAN VA", kind: "human", status: "idle" },
 ] as const;
 
@@ -89,7 +76,7 @@ async function seedDemo() {
     .upsert(
       {
         title: "ALP: /beta-access landing copy",
-        agent_id: agent("OPENCLAW"),
+        agent_id: agent("CODEX"),
         brand_id: brand("AI Longevity Pro"),
         status: "awaiting_approval",
         source: "chat",
@@ -112,7 +99,7 @@ async function seedDemo() {
     const { error } = await db.from("decisions").insert({
       task_id: task.id,
       title: "Approve /beta-access copy — AI Longevity Pro",
-      requesting_agent_id: agent("OPENCLAW"),
+      requesting_agent_id: agent("CODEX"),
       brand_id: brand("AI Longevity Pro"),
       impact_note: "480 unconverted searches ≈ 96 leads/day",
       impact_dollars_estimate: 480,
@@ -129,7 +116,7 @@ async function seedDemo() {
 
   const { error: claimErr } = await db.from("claims").insert({
     task_id: task.id,
-    agent_id: agent("OPENCLAW"),
+    agent_id: agent("CODEX"),
     claim_text: "Page deployed to /beta-access and returns 200",
     source_url: "https://example.com/beta-access",
     verified: false,
@@ -139,7 +126,7 @@ async function seedDemo() {
   const { error: hbErr } = await db.from("heartbeat_events").insert([
     { source: "GHL", message: "+12 beta signups (AI Longevity Pro)", severity: "info" },
     { source: "GSC", message: "BPC-157 post +3 positions → #6", severity: "info" },
-    { source: "OPENCLAW", message: "published /beta-access ✓", severity: "info" },
+    { source: "CODEX", message: "published /beta-access ✓", severity: "info" },
   ]);
   if (hbErr) console.warn(`demo events skipped: ${hbErr.message}`);
   console.log("✓ demo task + decision + claim + ticker events");
