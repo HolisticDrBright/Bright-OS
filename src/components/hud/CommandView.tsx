@@ -30,7 +30,7 @@ function stripForSpeech(raw: string): string {
 export default function CommandView(ctx: ViewCtx) {
   const { hud, fleet, decisions, pendingCount, sound, showStamp, setSelAgent, goTab } = ctx;
   const [chat, setChat] = useState<ChatMsg[]>([
-    { who: "os", text: "BRIGHT OS online. /brief for the rundown · /research <topic> tasks HERMES · plain text routes to the reactor brain.", id: 0 },
+    { who: "os", text: "BRIGHT OS online. /brief for the rundown · /research <topic> queues Cowork · plain text routes to the reactor brain.", id: 0 },
   ]);
   const [cmdInput, setCmdInput] = useState("");
   const [thinking, setThinking] = useState(false);
@@ -589,7 +589,7 @@ export default function CommandView(ctx: ViewCtx) {
 
   const orbStateColor = orb === "listening" ? C.arc : orb === "speaking" ? C.gold : thinking ? C.cyan : C.dim;
   const orbStateLabel =
-    orb === "listening" ? "● HERMES LISTENING" : orb === "speaking" ? "◉ HERMES RESPONDING" : thinking ? "REACTOR BRAIN THINKING" : "NEURAL CORE — CLICK TO ENGAGE VOICE";
+    orb === "listening" ? "● BRIGHT OS LISTENING" : orb === "speaking" ? "◉ BRIGHT OS RESPONDING" : thinking ? "REACTOR BRAIN THINKING" : "NEURAL CORE — CLICK TO ENGAGE VOICE";
   const active = thinking || orb !== "idle";
 
   const visible = decisions.filter((d) => d.status === "pending");
@@ -846,7 +846,7 @@ export default function CommandView(ctx: ViewCtx) {
           </div>
         </div>
         <div className="hud-panel hud-corners hud-corners-tl-only" style={{ padding: "10px 14px" }}>
-          <div style={{ fontFamily: F.rajdhani, fontWeight: 700, fontSize: 10, letterSpacing: ".22em", color: C.arc, marginBottom: 7 }}>MEMORY SPINE · HERMES</div>
+          <div style={{ fontFamily: F.rajdhani, fontWeight: 700, fontSize: 10, letterSpacing: ".22em", color: C.arc, marginBottom: 7 }}>MEMORY SPINE · BRIGHT OS</div>
           <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
             <div>
               <div style={{ fontFamily: F.mono, fontSize: 13, color: C.bright }}>{lastPromotion ? lastPromotion.promoted_at.slice(0, 10) : "—"}</div>
