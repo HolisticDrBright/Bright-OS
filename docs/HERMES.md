@@ -1,3 +1,5 @@
+> **ARCHIVED — historical reference only.** This integration is retired. Do not execute the old setup instructions. See [current handoffs](RELAY.md).
+
 # HERMES — memory + research lane (self-hosted hermes-agent)
 
 BRIGHT OS integrates a self-hosted [nousresearch/hermes-agent](https://github.com/nousresearch/hermes-agent)

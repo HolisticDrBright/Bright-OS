@@ -9,10 +9,14 @@ Give each assistant access only to Tasks/Relay-*.md via an approved local worksp
 ---
 title: Bright OS review
 status: backlog
-relay_from: Claude
-relay_to: ChatGPT
+relay_from: Cowork
+relay_to: Codex
 ---
 
 In reply to <task ID>. Include branch and commit, checks, blockers and next action.
 
 Keep one message per note. No patient data, credentials or confidential records. Avoid simultaneous edits. Check the original on the board before taking work. Verify delivery with a dummy brief in both directions after a watcher restart. Check the note body, recipient and board, not just a sync timestamp. Pause the watcher and revert the app revision to roll back. Existing notes and tasks remain.
+
+## Report delivery
+
+Use Tasks/Relay-report-<slug>-YYYY-MM-DD.md with relay_from Codex, relay_to Dr. Bright and relay_text containing a short report. One task per report date and slug. The watcher exports the body. A report in BrightOS alone does not create a task. Never put clinical information or credentials in reports.

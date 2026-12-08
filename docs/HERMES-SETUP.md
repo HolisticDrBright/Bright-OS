@@ -1,3 +1,5 @@
+> **ARCHIVED — historical reference only.** This integration is retired. Do not execute the old setup instructions. See [current handoffs](RELAY.md).
+
 # Bringing HERMES online
 
 HERMES (github.com/NousResearch/Hermes-Agent) is the fleet's memory + research
