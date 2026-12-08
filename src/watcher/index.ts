@@ -37,7 +37,9 @@ async function logConflict(entry: Record<string, unknown>): Promise<void> {
 
 async function writeTaskFile(task: TaskRow): Promise<void> {
   if (!task.obsidian_path) return;
-  const full = path.join(env.obsidianVaultPath, task.obsidian_path);
+  const full = path.resolve(env.obsidianVaultPath, task.obsidian_path);
+  const rel = path.relative(vaultTasksDir(), full);
+  if (rel.startsWith("..") || path.isAbsolute(rel) || !/\.md$/i.test(rel)) throw new Error("Invalid vault path");
   const existing = await fs.readFile(full, "utf8").catch(() => null);
   const [agents, brands] = await Promise.all([
     db.from("agents").select("id,name"),
@@ -111,12 +113,12 @@ async function sweepDbChanges(): Promise<void> {
   const { data: tasks } = await db
     .from("tasks")
     .select("*")
-    .gte("updated_at", since)
+    .or(`updated_at.gte.${since},and(obsidian_path.like.Tasks/Relay-*.md,frontmatter->>brightos_synced_at.is.null)`)
     .not("obsidian_path", "is", null);
   for (const task of (tasks ?? []) as TaskRow[]) {
     const syncedAt = new Date(String(task.frontmatter?.brightos_synced_at ?? 0)).getTime() || 0;
     if (new Date(task.updated_at).getTime() <= syncedAt + 3000) continue; // already synced
-    await writeTaskFile(task);
+    try { await writeTaskFile(task); } catch (error) { console.error("Vault write failed",task.id,error); continue; }
     await db
       .from("tasks")
       .update({ frontmatter: { ...task.frontmatter, brightos_synced_at: new Date().toISOString() } })

@@ -3,7 +3,7 @@
 import type { useHud } from "./data";
 import { C, F } from "./theme";
 
-export default function AnalyticsView({ hud }: { hud: ReturnType<typeof useHud> }) {
+function Telemetry({ hud }: { hud: ReturnType<typeof useHud> }) {
   const m = hud.metrics;
   if (!m) {
     return <div style={{ padding: 40, fontFamily: F.mono, color: C.dim }}>loading telemetry…</div>;
@@ -26,7 +26,7 @@ export default function AnalyticsView({ hud }: { hud: ReturnType<typeof useHud> 
   const maxCpo = Math.max(0.01, ...m.cost_per_outcome.map((c) => c.cost_per_outcome_usd ?? 0));
 
   return (
-    <div style={{ position: "relative", zIndex: 5, display: "grid", gridTemplateColumns: "1.4fr 1fr", gridTemplateRows: "auto auto", gap: 12, padding: "14px 16px", height: "calc(100vh - 92px)", overflowY: "auto", animation: "fadeUp .4s ease-out both" }}>
+    <div style={{ position: "relative", zIndex: 5, display: "grid", gridTemplateColumns: "1.4fr 1fr", gridTemplateRows: "auto auto", gap: 12, padding: "14px 16px", height: "auto", overflowY: "auto", animation: "fadeUp .4s ease-out both" }}>
       {/* 30-day cost heatmap */}
       <div className="hud-panel hud-corners hud-corners-tl-only" style={{ padding: 14 }}>
         <div style={{ fontFamily: F.rajdhani, fontWeight: 700, fontSize: 11, letterSpacing: ".22em", color: C.cyan, marginBottom: 12 }}>
@@ -109,4 +109,77 @@ export default function AnalyticsView({ hud }: { hud: ReturnType<typeof useHud> 
       </div>
     </div>
   );
+}
+
+import { useEffect, useState } from "react";
+
+export default function AnalyticsView({ hud }: { hud: ReturnType<typeof useHud> }) {
+  const [usage, setUsage] = useState(["100","95","Reported Dec 8, 2026"]);
+  const [to, setTo] = useState("Claude");
+  const [project,setProject] = useState("");
+  const [message,setMessage] = useState("");
+  const [notice,setNotice] = useState("");
+  const [busy,setBusy] = useState(false);
+  const [filter,setFilter] = useState("All");
+  useEffect(()=>{
+    try {
+      const saved = JSON.parse(localStorage.getItem("bright.usage.v1") || "null");
+      if(Array.isArray(saved) && saved.length===3 && saved.every(x=>typeof x==="string")) setUsage(saved);
+    } catch { setNotice("Local usage history unavailable."); }
+  },[]);
+  const from = to==="Claude" ? "ChatGPT" : "Claude";
+  const rows = hud.tasks.filter(t=>["Claude","ChatGPT"].includes(String(t.frontmatter?.relay_to)) &&
+    (filter==="All" || t.frontmatter.relay_to===filter));
+  const field = {background:"#0b1b29",color:"#e5f6ff",border:"1px solid #345369",padding:8,borderRadius:6};
+  async function queue(){
+    setBusy(true);
+    try {
+      const res=await fetch("/api/tasks",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({title:project.trim(),obsidian_path:"Tasks/Relay-"+crypto.randomUUID()+".md",
+          frontmatter:{relay_from:from,relay_to:to,relay_text:message.trim()}})});
+      if(!res.ok) throw Error();
+      setMessage(""); setFilter("All"); hud.refresh(); setNotice("Queued in Bright OS. Vault delivery requires the watcher.");
+    } catch { setNotice("Save unconfirmed. Check the board before retrying."); }
+    finally {setBusy(false);}
+  }
+  return <div style={{position:"relative",zIndex:5,height:"calc(100vh - 92px)",overflowY:"auto",color:"#def3ff"}}>
+    <section className="hud-panel" style={{margin:14,padding:18,lineHeight:1.6}}>
+      <h2 style={{color:C.cyan}}>AI subscriptions · $300/month · $3,600/year</h2>
+      <p>Weekly usage estimates · {usage[2]} · saved on this browser only. Metered costs appear separately below.</p>
+      <form style={{display:"flex",gap:14,flexWrap:"wrap"}} onSubmit={e=>{
+        e.preventDefault();
+        const next=[usage[0],usage[1],new Date().toLocaleString()];
+        try {localStorage.setItem("bright.usage.v1",JSON.stringify(next));setUsage(next);setNotice("Usage saved.");}
+        catch {setNotice("Browser storage unavailable.");}
+      }}>
+        {["ChatGPT · $100","Claude · $200"].map((name,i)=><label key={name}>{name} <input required type="number" min="0" max="100" style={{...field,width:72}} value={usage[i]} onChange={e=>setUsage(usage.map((v,j)=>j===i?e.target.value:v))}/>% <progress max={100} value={Number(usage[i])}/></label>)}
+        <button style={field}>Save estimates</button>
+      </form>
+      <h2 style={{marginTop:20,color:C.cyan}}>Shared handoffs</h2>
+      <p>Drafts only. No automatic model calls. Keep patient data and credentials out.</p>
+      <form style={{display:"grid",gap:8}} onSubmit={e=>{e.preventDefault();void queue();}}>
+        <select aria-label="Direction" style={field} value={to} onChange={e=>setTo(e.target.value)}>
+          <option value="Claude">ChatGPT → Claude</option><option value="ChatGPT">Claude → ChatGPT</option>
+        </select>
+        <input style={field} aria-label="Project" placeholder="Project / task" value={project} maxLength={120} onChange={e=>setProject(e.target.value)}/>
+        <textarea style={field} aria-label="Handoff" rows={4} maxLength={6000} placeholder="What changed, evidence or commit, blockers, next step, approval needed" value={message} onChange={e=>setMessage(e.target.value)}/>
+        <button style={field} disabled={busy||!message.trim()||!project.trim()}>{busy?"Saving…":"Queue handoff"}</button>
+      </form>
+      <p role="status">{notice}</p>
+      <label>Recipient <select style={field} value={filter} onChange={e=>setFilter(e.target.value)}>{["All","ChatGPT","Claude"].map(x=><option key={x}>{x}</option>)}</select></label>
+      {!rows.length && <p>No matching handoffs in recent tasks.</p>}
+      {rows.map(t=>{
+        const body=String(t.frontmatter.relay_text??"");
+        const sender=String(t.frontmatter.relay_from);
+        return <details key={t.id} style={{padding:10,borderBottom:"1px solid #345369"}}>
+          <summary>{sender} → {String(t.frontmatter.relay_to)} · {t.title} · {t.status} · {new Date(t.created_at).toLocaleString()}</summary>
+          <p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{body}</p>
+          <p>{t.obsidian_path} · {t.frontmatter.brightos_synced_at?"Sync marker recorded":"Awaiting sync"}</p>
+          <button style={field} onClick={()=>navigator.clipboard.writeText(t.title+"\n"+body).then(()=>setNotice("Copied."),()=>setNotice("Select the text manually."))}>Copy brief</button>
+          <button style={field} disabled={!!message||busy} onClick={()=>{setTo(sender==="Claude"?"Claude":"ChatGPT");setProject(t.title);setMessage("In reply to "+t.id+"\n");}}>Reply</button>
+        </details>;
+      })}
+    </section>
+    <Telemetry hud={hud}/>
+  </div>;
 }

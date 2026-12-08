@@ -77,6 +77,10 @@ export function renderNoteWriteback(
 ): string {
   const parsed = existingContent ? matter(existingContent) : { data: {}, content: `\n# ${task.title}\n` };
   const fm = { ...(parsed.data as Record<string, unknown>) };
+  if (task.frontmatter?.relay_to) {
+    for (const key of ["relay_to","relay_from"]) fm[key] = task.frontmatter[key];
+    if (!existingContent) parsed.content = "\n" + String(task.frontmatter.relay_text ?? "") + "\n";
+  }
   fm.title = task.title;
   fm.status = task.status;
   if (names.agentName) fm.owner = names.agentName;
@@ -130,7 +134,7 @@ export async function syncNoteToDb(
         due_at: note.due ? toIso(note.due) : null,
         source: "obsidian",
         obsidian_path: input.relPath,
-        frontmatter: { ...note.frontmatter, brightos_synced_at: now.toISOString() },
+        frontmatter: { ...note.frontmatter, ...(note.frontmatter.relay_to ? {relay_text:note.body.trim()} : {}), brightos_synced_at: now.toISOString() },
       })
       .select()
       .single();
@@ -184,7 +188,7 @@ export async function syncNoteToDb(
 
     patch.frontmatter = {
       ...task.frontmatter,
-      ...note.frontmatter,
+      ...note.frontmatter, ...(note.frontmatter.relay_to ? {relay_text:note.body.trim()} : {}),
       brightos_synced_at: now.toISOString(),
     };
     const { error } = await db.from("tasks").update(patch).eq("id", task.id);
