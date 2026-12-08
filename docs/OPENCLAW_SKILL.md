@@ -1,3 +1,5 @@
+> **ARCHIVED — historical reference only.** This integration is retired. Do not execute the old setup instructions. See [current handoffs](RELAY.md).
+
 # SKILL.md — BRIGHT OS bridge (install in your OpenCLAW instance)
 
 OpenCLAW ("JARVIS") keeps its existing WordPress/exec lanes. This skill adds
