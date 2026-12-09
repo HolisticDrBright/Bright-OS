@@ -1,0 +1,12 @@
+.ex{height:calc(100dvh - 92px);overflow:auto;position:relative;z-index:5;color:#d9eaf6;line-height:1.5;padding:clamp(12px,2vw,32px);background:radial-gradient(ellipse at 20% 0,#08446844,transparent 65%)}
+.ex-wrap{max-width:1520px;margin:auto}.ex header,.ex-grid{display:grid;gap:16px}.ex header{grid-template-columns:1fr auto;align-items:center;margin-bottom:18px}.ex-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ex section{background:#091626ed;border:1px solid #213f57;border-radius:12px;padding:20px;min-width:0;overflow-wrap:anywhere}
+.ex .ex-wide{grid-column:span 2}.ex .ex-hero{background:linear-gradient(125deg,#0d2b43,#09182a);border-color:#246482}
+.ex small{font:11px/1.55 var(--font-jbmono),monospace;display:block;color:#8fb6d2}.ex section>small,.ex header small{letter-spacing:.14em;color:#58defd}
+.ex h1,.ex h2{font:700 clamp(20px,2vw,30px)/1.3 var(--font-rajdhani),sans-serif;letter-spacing:.015em;color:#edfaff;margin:6px 0 12px}.ex h1{font-size:clamp(26px,3vw,40px);margin-bottom:0}.ex h3{font-weight:650;color:#99e3ff;margin-top:14px}.ex p{color:#a7bed2;margin:10px 0}
+.ex button{color:#86e6ff;padding:7px 0;cursor:pointer;text-align:left}.ex button:hover,.ex summary:hover{color:white}.ex button:focus-visible,.ex summary:focus-visible{outline:2px solid cyan}
+.ex .ex-priority{display:grid;grid-template-columns:42px 1fr 20px;gap:6px;align-items:center;color:#eefaff;width:100%;padding:12px 0;border-top:1px solid #244661;font-weight:600;font-size:15px}.ex-priority b{font:18px var(--font-jbmono),monospace;color:#60dcff}.ex-priority:hover{background:#16446066}
+.ex-line,.ex details{border-top:1px solid #203b52;padding:10px 0;margin-top:5px}.ex summary{cursor:pointer;color:#d0eefc}.ex-body{white-space:pre-wrap;padding:14px;background:#07111f;margin-top:12px;max-height:340px;overflow:auto}
+.ex table{width:100%;margin-top:10px}.ex th,.ex td{text-align:right;padding:7px 3px;border-bottom:1px solid #203b52}.ex td:first-child,.ex th:first-child{text-align:left}
+@media(max-width:1000px){.ex-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.ex-grid,.ex header{grid-template-columns:1fr}.ex .ex-wide{grid-column:auto}.ex section{padding:14px}.ex header{gap:3px}}
