@@ -1,3 +1,4 @@
+import { boardRequest, runBoard } from "./advisory-board";
 import type Anthropic from "@anthropic-ai/sdk";
 import { env } from "@/lib/env";
 import { checkCostBreaker } from "@/lib/guardrails";
@@ -184,6 +185,9 @@ export async function runCommandBrain(text: string, ctx: CommandContext): Promis
     };
   }
 
+  const board = boardRequest(trimmed);
+  if (board !== null) return runBoard(board, ctx);
+
   // Slash-command fast paths (zero tokens).
   if (/^\/brief\b/i.test(trimmed)) {
     const briefing = await composeBriefing(ctx.db);
@@ -345,6 +349,12 @@ export async function runCommandBrainStream(
       actions: [{ tool: "circuit-breaker", detail: "refused" }],
       cost_usd: 0,
     });
+  }
+
+  const board = boardRequest(trimmed);
+  if (board !== null) {
+    emit({ type: "status", text: "Convening advisory board…", lane: "board" });
+    return finish(await runBoard(board, ctx));
   }
 
   // Slash-command fast paths (zero tokens).
