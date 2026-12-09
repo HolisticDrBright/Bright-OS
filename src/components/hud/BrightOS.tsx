@@ -5,6 +5,7 @@ import { HudDataProvider, useHud } from "./data";
 import { Boot, Particles, Stamp } from "./chrome";
 import { C, F, chime, isoWeekLabel } from "./theme";
 import { deriveDecisions, deriveFleet, derivePods } from "./derive";
+import Control from "./Control";
 import CommandView from "./CommandView";
 import BoardView from "./BoardView";
 import BrandsView from "./BrandsView";
@@ -13,9 +14,10 @@ import MemoryView from "./MemoryView";
 import MobileView from "./MobileView";
 import AgentDrawer from "./AgentDrawer";
 
-export type Tab = "command" | "board" | "brands" | "analytics" | "memory" | "mobile";
+export type Tab = "control" | "command" | "board" | "brands" | "analytics" | "memory" | "mobile";
 const TABS: [Tab, string][] = [
   ["command", "COMMAND"],
+  ["control", "AUTOMATIONS"],
   ["board", "BOARD"],
   ["brands", "BRANDS"],
   ["analytics", "ANALYTICS"],
@@ -139,7 +141,7 @@ function Shell() {
       </div>
 
       {/* tab strip */}
-      <div style={{ position: "relative", zIndex: 10, display: "flex", gap: 4, padding: "0 18px", height: 36, alignItems: "stretch", borderBottom: "1px solid rgba(0,212,255,.12)", background: "rgba(8,16,28,.6)", backdropFilter: "blur(16px)" }}>
+      <div style={{ position: "relative", zIndex: 10, display: "flex", gap: 4, overflowX:"auto", padding: "0 18px", height: 36, alignItems: "stretch", borderBottom: "1px solid rgba(0,212,255,.12)", background: "rgba(8,16,28,.6)", backdropFilter: "blur(16px)" }}>
         {TABS.map(([k, label]) => (
           <div
             key={k}
@@ -172,6 +174,7 @@ function Shell() {
       {booted && (
         <>
           {tab === "command" && <CommandView {...ctx} />}
+          {tab === "control" && <Control {...ctx} />}
           {tab === "board" && <BoardView {...ctx} />}
           {tab === "brands" && <BrandsView hud={hud} />}
           {tab === "analytics" && <AnalyticsView hud={hud} />}
