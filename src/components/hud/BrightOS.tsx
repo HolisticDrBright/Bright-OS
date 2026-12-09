@@ -5,6 +5,7 @@ import { HudDataProvider, useHud } from "./data";
 import { Boot, Particles, Stamp } from "./chrome";
 import { C, F, chime, isoWeekLabel } from "./theme";
 import { deriveDecisions, deriveFleet, derivePods } from "./derive";
+import Executive from "./Executive";
 import Control from "./Control";
 import CommandView from "./CommandView";
 import BoardView from "./BoardView";
@@ -14,8 +15,9 @@ import MemoryView from "./MemoryView";
 import MobileView from "./MobileView";
 import AgentDrawer from "./AgentDrawer";
 
-export type Tab = "control" | "command" | "board" | "brands" | "analytics" | "memory" | "mobile";
+export type Tab = "executive" | "control" | "command" | "board" | "brands" | "analytics" | "memory" | "mobile";
 const TABS: [Tab, string][] = [
+  ["executive", "EXECUTIVE"],
   ["command", "COMMAND"],
   ["control", "AUTOMATIONS"],
   ["board", "BOARD"],
@@ -36,7 +38,7 @@ export default function BrightOS() {
 function Shell() {
   const hud = useHud();
   const [booted, setBooted] = useState(false);
-  const [tab, setTab] = useState<Tab>("command");
+  const [tab, setTab] = useState<Tab>("executive");
   const [sound, setSound] = useState(false);
   const [stamp, setStamp] = useState<{ text: string; color: string } | null>(null);
   const [selAgent, setSelAgent] = useState<string | null>(null);
@@ -174,6 +176,7 @@ function Shell() {
       {booted && (
         <>
           {tab === "command" && <CommandView {...ctx} />}
+          {tab === "executive" && <Executive {...ctx} />}
           {tab === "control" && <Control {...ctx} />}
           {tab === "board" && <BoardView {...ctx} />}
           {tab === "brands" && <BrandsView hud={hud} />}
