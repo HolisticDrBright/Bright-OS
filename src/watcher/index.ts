@@ -1,3 +1,4 @@
+import { watchReports } from "./cowork";
 import "dotenv/config";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -148,6 +149,7 @@ async function main() {
   await fs.mkdir(vaultTasksDir(), { recursive: true });
   console.log(`[watcher] watching ${vaultTasksDir()} (OneDrive-synced vault)`);
 
+  watchReports(db, env.obsidianVaultPath);
   const watcher = chokidar.watch(vaultTasksDir(), {
     ignoreInitial: false,
     usePolling: true, // OneDrive/network mounts don't deliver inotify reliably
