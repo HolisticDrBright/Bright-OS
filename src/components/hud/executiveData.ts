@@ -34,3 +34,16 @@ export function summarize(d:Snapshot){
   va:open.filter(t=>/^(alyssa|va\b)/i.test(owner(t))),
   done:d.tasks.filter(t=>!reports(t)&&/^(codex|chatgpt)$/i.test(owner(t))&&["verified","shipped"].includes(t.status)&&Date.parse(t.updated_at)>now-604800000).length};
 }
+export function suggest(t:Work,owner:string){
+ if(owner!=="Unassigned"){
+ if(/^(codex|chatgpt)$/i.test(owner))return "Codex";
+ if(/^(cowork|claude)$/i.test(owner))return "Cowork";
+ if(/^(va|alyssa)/i.test(owner))return "Alyssa";
+ return /^dr\. bright$/i.test(owner)?"Dr. Bright":owner;
+ }
+ if(t.status==="awaiting_approval"||/approve|clinical|payment|contract|publish|deploy/i.test(t.title))return "Dr. Bright";
+ if(/fix|code|bug|test|api\b|database|seo|engineering/i.test(t.title))return "Codex";
+ if(/research|draft|review|analysis|brief|content/i.test(t.title))return "Cowork";
+ if(/coordinate|schedule|book |organize/i.test(t.title))return "Alyssa";
+ return "Dr. Bright";
+}

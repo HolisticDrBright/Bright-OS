@@ -1,0 +1,88 @@
+import {createHash} from "node:crypto";
+import type {SupabaseClient} from "@supabase/supabase-js";
+const groups=["Bright Digital","Corporate Wellness","Executive Wellness"] as const;
+type Group=typeof groups[number];
+type Row=Record<string,unknown>;
+export function division(name:string,id:string):Group|undefined{
+ const clean=name.replace(/[_-]/g," ");
+ const explicit=groups.filter(g=>(process.env["INSTANTLY_"+g.toUpperCase().replace(" ","_")+"_IDS"]||"").split(",").includes(id));
+ if(explicit.length)return explicit.length===1?explicit[0]:undefined;
+ const matched=groups.filter((_,i)=>[/\b(bright digital|bds)\b/i,/\b(corporate wellness|corp wellness)\b/i,/\b(exec(utive)? wellness)\b/i][i].test(clean));
+ return matched.length===1?matched[0]:undefined;
+}
+export function classify(e:Row){
+ const body=e.body as {text?:string}|undefined;
+ const text=String(body?.text||e.content_preview||"").split(/\n(?:>|On .+wrote:|From:|-----Original)/i)[0].slice(0,2500);
+ if(e.is_auto_reply||/\b(out of (the )?office|automatic reply|undeliverable|delivery status notification|auto.reply)\b/i.test(String(e.subject)+" "+text))return "Automated / bounce";
+ if(/unsubscribe|remove me|stop (emailing|contacting)|do not contact|opt out/i.test(text))return "Opt-out · check suppression";
+ if(/not interested|no thanks|no thank you|not a fit|not looking/i.test(text))return "Declined";
+ if(/book a|schedule|available for|let.s (talk|meet)|send (me |us )?(a |your )?(link|calendar)|pricing|how much|interested|more info/i.test(text))return "Possible interest";
+ return "Needs review";
+}
+async function page(endpoint:string,params:Record<string,string>){
+ const token=process.env.INSTANTLYAI_API||process.env.INSTANTLY_API_KEY;
+ if(!token)throw Error("Missing API key");
+ const res=await fetch("https://api.instantly.ai/api/v2/"+endpoint+"?"+new URLSearchParams(params),{
+  method:"GET",redirect:"error",signal:AbortSignal.timeout(15000),headers:{Authorization:"Bearer "+token}});
+ if(!res.ok)throw Error("Instantly HTTP "+res.status);
+ const data=await res.json();
+ if(!Array.isArray(data.items))throw Error("Unexpected response");
+ return data as {items:Row[];next_starting_after?:string};
+}
+export async function scan(db:SupabaseClient){
+ const details:Record<string,string>={};
+ const since=Date.now()-30*86400000;
+ const counts=new Map<Group,number>();
+ const issues=new Set<Group>();
+ const campaigns:Row[]=[];
+ try{
+  let cursor="";
+  for(let i=0;i<5;i++){
+   const r=await page("campaigns",{limit:"100",...(cursor?{starting_after:cursor}:{})});
+   campaigns.push(...r.items);cursor=r.next_starting_after||"";
+   if(!cursor)break;
+  }
+  if(cursor)details.coverage="Campaign list truncated";
+  for(const campaign of campaigns){
+   const id=String(campaign.id||"");
+   if(!id)continue;
+   const g=division(String(campaign.name),id);
+   if(!g)continue;
+   counts.set(g,(counts.get(g)||0)+1);
+   let after="";
+   try{
+    for(let i=0;i<3;i++){
+     const r=await page("emails",{campaign_id:id,email_type:"received",limit:"50",...(after?{starting_after:after}:{})});
+     for(const e of r.items){
+      if(e.campaign_id!==id||Number(e.ue_type)!==2){issues.add(g);continue}
+      const time=Date.parse(String(e.timestamp_email||e.timestamp_created));
+      if(!Number.isFinite(time)||!e.id){issues.add(g);continue}
+      if(time<since)continue;
+      const k=createHash("sha256").update(id+":"+String(e.thread_id||e.id)).digest("hex");
+      const {error}=await db.rpc("bright_inbound",{k,d:g,t:new Date(time).toISOString(),c:classify(e)});
+      if(error)throw Error("Storage error");
+     }
+     after=r.next_starting_after||"";
+     if(!after)break;
+    }
+    if(after)issues.add(g);
+   }catch(e){issues.add(g);details[g]=safeError(e)}
+  }
+  for(const g of groups)details[g]??=issues.has(g)?"Partial · verify coverage":counts.has(g)?counts.get(g)+" campaigns checked":"Unmatched · configure campaign IDs";
+ }catch(e){details.error=safeError(e)}
+ const {error}=await db.from("outreach_monitor").upsert({id:1,checked_at:new Date().toISOString(),details});
+ if(error)throw Error("Monitor write failed");
+}
+function safeError(e:unknown){
+ const msg=e instanceof Error?e.message:"";
+ return /^(Instantly HTTP \d{3}|Missing API key|Storage error|Unexpected response)$/.test(msg)?msg:"Connection failed";
+}
+export function watchInstantly(db:SupabaseClient){
+ let busy=false;
+ async function run(){
+  if(busy)return;
+  busy=true;
+  try{await scan(db)}catch{console.warn("Outreach check failed")}finally{busy=false}
+ }
+ void run();return setInterval(()=>void run(),30*60000);
+}

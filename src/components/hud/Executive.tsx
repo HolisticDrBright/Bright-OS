@@ -1,7 +1,8 @@
 "use client";
 import {useState,useEffect,useCallback,useRef} from "react";
 import type {ViewCtx,Tab} from "./BrightOS";
-import {summarize,subscription,type Snapshot,type Finding,type Work} from "./executiveData";
+import Outreach from "./Outreach";
+import {suggest,summarize,subscription,type Snapshot,type Finding,type Work} from "./executiveData";
 import {health} from "./health";
 import "./executive.css";
 
@@ -36,6 +37,7 @@ export default function Executive({goTab}:ViewCtx){
  return <main className="ex"><div className="ex-wrap">
  <header><div><small>BRIGHT OS / EXECUTIVE</small><h1>Daily briefing</h1></div><button onClick={refresh} disabled={busy}>{busy?"Refreshing…":(error?"STALE · Retry · ":"Updated ")+date(d.now)+" PT ↻"}</button></header>
  {d.limited&&<p>Task totals cover only the 500 most recently updated records.</p>}
+ <Outreach/>
  <div className="ex-grid">
  <section className="ex-wide ex-hero"><small>01 / ACTION QUEUE</small><h2>Today's priorities</h2>
  {s.priorities.map((p,i)=><button className="ex-priority" key={i} onClick={()=>goTab(p.target)}><b>0{i+1}</b><span>{p.title}<small>{p.reason}</small></span>↗</button>)}
@@ -51,6 +53,7 @@ export default function Executive({goTab}:ViewCtx){
  <section><small>04 / RELIABILITY</small><h2>{s.incidents.length} automation alerts</h2>
  {s.incidents.map(j=><div className="ex-line" key={j.slug}>{j.title}<small>{health(j,Date.parse(d.now))} · {j.owner}</small></div>)}
  <h3>Next runs · Pacific</h3>{upcoming.map(j=><div key={j.slug} className="ex-line">{j.title}<small>{date(j.next_at!)} · {j.owner}</small></div>)}{link("Automations","control")}</section>
+ <section style={{gridColumn:"1 / -1"}}><small>WORKLOAD / ACTIVE ASSIGNMENTS</small>{["Codex","Cowork","Alyssa","Dr. Bright"].map(n=><span key={n} style={{marginRight:22}}>{n} · {s.open.filter(t=>suggest(t,s.owner(t))===n).length} assigned or proposed</span>)}{s.open.filter(t=>s.owner(t)==="Unassigned").map(t=><p key={t.id}>{t.title} → Suggested: {suggest(t,"Unassigned")}</p>)}{link("Review handoffs","analytics")}</section>
  <section><small>05 / DELIVERY</small><h2>Engineering</h2>
  <p>{s.engineering.length} open · {s.done} verified or shipped tasks updated in 7 days</p>{tasks(s.engineering,"No open Codex assignments.")}{link("Task board","board")}</section>
  <section><small>06 / OPERATIONS</small><h2>Alyssa’s assignments</h2>{tasks(s.va,"No open VA assignments.")}{link("Handoffs","analytics")}</section>
