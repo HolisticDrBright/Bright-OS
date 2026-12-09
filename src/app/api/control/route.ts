@@ -7,13 +7,14 @@ export const dynamic="force-dynamic";
 export async function GET(){
  if(!await getHumanActor()) return apiError(401,"Operator required");
  const db=createAdminClient();
- const [jobs,notes,decisions]=await Promise.all([
+ const [jobs,notes,decisions,manual]=await Promise.all([
   db.from("bright_control").select("*").order("next_at"),
   db.from("tasks").select("title,status,obsidian_path,frontmatter,created_at").not("frontmatter->>relay_to","is",null).order("created_at",{ascending:false}).limit(500),
-  db.from("decisions").select("title,created_at").eq("status","pending").order("created_at")
+  db.from("decisions").select("title,created_at").eq("status","pending").order("created_at"),
+  db.from("bright_manual_reports").select("*").order("ran_at",{ascending:false}).limit(3)
  ]);
- if(jobs.error||notes.error||decisions.error) return apiError(503,"Control data unavailable");
- return json({jobs:jobs.data,notes:notes.data,decisions:decisions.data,asOf:new Date().toISOString()},{headers:{"Cache-Control":"private, no-store"}});
+ if(manual.error||jobs.error||notes.error||decisions.error) return apiError(503,"Control data unavailable");
+ return json({manual:manual.data,jobs:jobs.data,notes:notes.data,decisions:decisions.data,asOf:new Date().toISOString()},{headers:{"Cache-Control":"private, no-store"}});
 }
 
 const receipt=z.object({slug:z.string().regex(/^[a-z0-9-]+$/),ran_at:z.string().datetime(),outcome:z.enum(["completed","failed","no_update"]),report:z.string().trim().min(1).max(3000)});

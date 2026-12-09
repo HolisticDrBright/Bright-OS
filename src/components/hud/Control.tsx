@@ -4,7 +4,7 @@ import type {ViewCtx} from "./BrightOS";
 import {health,type Job} from "./health";
 import {C,F} from "./theme";
 type Note={title:string;status:string;obsidian_path:string|null;created_at:string;frontmatter:{relay_to:string;relay_from:string;relay_text?:string}};
-type Snapshot={jobs:Job[];notes:Note[];decisions:{title:string}[];asOf:string};
+type Snapshot={manual:{report:string;outcome:string;ran_at:string}[];jobs:Job[];notes:Note[];decisions:{title:string}[];asOf:string};
 const stamp=(s:string|null)=>s?new Date(s).toLocaleString("en-US",{timeZone:"America/Los_Angeles",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"—";
 const panel={padding:16,border:"1px solid #21405a",background:"#091626ed",borderRadius:10,minWidth:0};
 const input={background:"#10273b",color:C.arc,border:"1px solid #28516c",padding:8,borderRadius:6};
@@ -20,7 +20,7 @@ export default function Control({hud,goTab}:ViewCtx){
  if(!data)return <button style={{...input,position:"relative",zIndex:5,margin:24}} onClick={refresh}>{error?"Unavailable · Retry":"Loading schedules…"}</button>;
  const {jobs,notes,decisions,asOf}=data, now=Date.parse(asOf);
  const state=(j:Job)=>health(j,now);
- const alert=(j:Job)=>["Failed","Receipt overdue"].includes(state(j));
+ const alert=(j:Job)=>["Partial","Failed","Receipt overdue"].includes(state(j));
  const handoffs=notes.filter(n=>!["shipped","verified"].includes(n.status)&&!n.obsidian_path?.startsWith("Tasks/Relay-report-"));
  const visible=jobs.filter(j=>(filter==="All"||filter===j.owner||(filter==="Attention"&&alert(j))||(filter==="Paused"&&j.paused))&&j.title.toLowerCase().includes(query.toLowerCase()));
  async function record(form:HTMLFormElement,slug:string){
@@ -36,6 +36,7 @@ export default function Control({hud,goTab}:ViewCtx){
  {[[jobs.length,"Schedules"],[jobs.filter(alert).length,"Need attention"],[handoffs.length,"Open handoffs"],[decisions.length,"Pending approvals"],["$300 / mo","Subscriptions"],[hud.metrics?"$"+hud.metrics.total_30d_usd.toFixed(2):"—","Metered · 30 days"]].map(([n,label],i)=><div key={label} style={panel}><div style={{color:i===1&&n?C.gold:C.arc,fontSize:23,fontWeight:700}}>{n}</div>{label}</div>)}
  </div>
  <p style={{margin:"12px 0"}}>Manual weekly usage · {usage} <button style={input} onClick={()=>goTab("analytics")}>Edit estimates</button> ChatGPT $100 + Claude $200. Per-run costs unavailable.</p>
+ {data.manual.map(m=><details key={m.ran_at} style={panel}><summary style={{cursor:"pointer",color:C.gold}}>Cowork · Manual setup · {stamp(m.ran_at)} · {m.outcome}</summary><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{m.report}</p></details>)}
  <section style={panel}>
  <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>{["All","Attention","Codex","Cowork","Paused"].map(x=><button key={x} aria-pressed={filter===x} style={{...input,color:filter===x?"#061729":C.arc,background:filter===x?C.cyan:input.background}} onClick={()=>choose(x)}>{x}</button>)}<input style={input} aria-label="Search schedules" placeholder="Find automation" value={query} onChange={e=>search(e.target.value)}/></div>
  <p style={{margin:"12px 0",color:C.secondary}}>Schedule snapshot · Codex from ChatGPT, Cowork from handoff. After 60 minutes without confirmation, a receipt is overdue. Expand a row for reports and approval rules.</p>

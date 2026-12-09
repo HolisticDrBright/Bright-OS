@@ -1,0 +1,83 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
+
+const schema=z.object({
+ type:z.literal("completion-report"), agent:z.literal("Cowork"),
+ automation:z.string().min(1).max(150),
+ executed_at:z.string().datetime({offset:true}).regex(/-0[78]:00$/),
+ status:z.enum(["completed","completed_no_change","partial","failed"]),
+ owner:z.enum(["Dr. Bright","Codex","Cowork","Alyssa"]),
+ approval_required:z.enum(["yes","no"]),
+ report_file:z.string().min(1).max(500).refine(s=>s==="none"||(!/^(\/|\\)|:|\.\./.test(s)&&s.endsWith(".md")))
+}).strict();
+
+export function parseReport(raw:string, now=Date.now()){
+ const parts=raw.replace(/^\uFEFF/,"").replace(/\r\n/g,"\n").match(/^---\n([\s\S]*?)\n---\n([\s\S]+)$/);
+ if(!parts||raw.length>32000)throw Error("format");
+ const fields:Record<string,string>=Object.create(null);
+ for(const line of parts[1].split("\n")){
+  if(!line.trim())continue;
+  const m=line.match(/^([a-z_]+):\s*(.+)$/);
+  if(!m||m[1] in fields)throw Error("field");
+  fields[m[1]]=m[2].trim().replace(/^"(.*)"$/,"$1");
+ }
+ const f=schema.parse(fields), body=parts[2].trim();
+ const date=new Date(f.executed_at);
+ const pt=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Los_Angeles",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(date);
+ if(date.getTime()>now+60000||pt.replace(" ","T")!==f.executed_at.slice(0,16))throw Error("timestamp");
+ if(!/^## Summary of findings\n[\s\S]+\n## Blockers\n[\s\S]+\n## Next recommended action\n[\s\S]+$/i.test(body))throw Error("sections");
+ const report=["Cowork · "+f.automation,"Next owner: "+f.owner+" · Approval required: "+f.approval_required,"Report: "+f.report_file,"",body].join("\n");
+ return {name:f.automation,ran_at:date.toISOString(),outcome:f.status==="completed_no_change"?"no_update":f.status,report};
+}
+export async function ingest(db:SupabaseClient,raw:string){
+ const {name,...row}=parseReport(raw);
+ const manual=name==="Bright OS setup session (manual)";
+ let slug="";
+ if(!manual){
+  const {data,error}=await db.from("bright_schedules").select("title,slug").eq("owner","Cowork");
+  if(error)throw Error("schedule lookup");
+  const title=name.toLowerCase().replace(/^bright os /,"").replace(/^bi-weekly crypto portfolio review$/,"crypto portfolio review");
+  const match=(data??[]).filter(x=>x.title.toLowerCase().replace(/^bright os /,"")===title);
+  if(match.length!==1||match[0].slug.startsWith("inbox-"))throw Error("unknown schedule");
+  slug=match[0].slug;
+ }
+ const table=manual?"bright_manual_reports":"bright_runs";
+ const {error}=manual ? await db.from(table).insert(row) : await db.from(table).insert({...row,slug});
+ if(error?.code==="23505"){
+  let q=db.from(table).select("outcome,report").eq("ran_at",row.ran_at);
+  if(!manual)q=q.eq("slug",slug);
+  const {data}=await q.single();
+  if(data?.report!==row.report||data?.outcome!==row.outcome)throw Error("conflicting receipt");
+ }else if(error)throw Error("receipt insert");
+}
+
+export function watchReports(db:SupabaseClient,vault:string){
+ const dir=path.join(vault,"BrightOS","Agent Reports","Cowork");
+ const done=new Map<string,string>();
+ let busy=false;
+ async function scan(){
+  if(busy)return;
+  busy=true;
+  try{
+   const root=await fs.realpath(vault);
+   if(path.relative(root,await fs.realpath(dir))!==path.join("BrightOS","Agent Reports","Cowork"))throw Error("path");
+   for(const entry of await fs.readdir(dir,{withFileTypes:true})){
+    const file=entry.name;
+    if(!entry.isFile()||!/^\d{4}-\d\d-\d\d-\d{4} [a-z0-9_-]+\.md$/i.test(file))continue;
+    try{
+     const full=path.join(dir,file), stat=await fs.lstat(full);
+     if(!stat.isFile()||stat.size>64000||Date.now()-stat.mtimeMs<2500)continue;
+     const key=stat.mtimeMs+"-"+stat.size;
+     if(done.get(file)===key)continue;
+     await ingest(db,await fs.readFile(full,"utf8"));
+     done.set(file,key);
+    }catch(e){console.warn("[Cowork] skipped",file,e instanceof z.ZodError?"invalid metadata":e instanceof Error?e.message:"unknown");}
+   }
+  }catch{console.warn("[Cowork] report folder unavailable");}
+  finally{busy=false;}
+ }
+ void scan();
+ return setInterval(()=>void scan(),60000);
+}
