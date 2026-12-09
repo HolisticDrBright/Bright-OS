@@ -26,7 +26,7 @@ function Telemetry({ hud }: { hud: ReturnType<typeof useHud> }) {
   const maxCpo = Math.max(0.01, ...m.cost_per_outcome.map((c) => c.cost_per_outcome_usd ?? 0));
 
   return (
-    <div style={{ position: "relative", zIndex: 5, display: "grid", gridTemplateColumns: "1.4fr 1fr", gridTemplateRows: "auto auto", gap: 12, padding: "14px 16px", height: "auto", overflowY: "auto", animation: "fadeUp .4s ease-out both" }}>
+    <div style={{ position: "relative", zIndex: 5, display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,360px),1fr))", gridTemplateRows: "auto auto", gap: 12, padding: "14px 16px", height: "auto", overflowY: "auto", animation: "fadeUp .4s ease-out both" }}>
       {/* 30-day cost heatmap */}
       <div className="hud-panel hud-corners hud-corners-tl-only" style={{ padding: 14 }}>
         <div style={{ fontFamily: F.rajdhani, fontWeight: 700, fontSize: 11, letterSpacing: ".22em", color: C.cyan, marginBottom: 12 }}>
@@ -130,8 +130,12 @@ export default function AnalyticsView({ hud }: { hud: ReturnType<typeof useHud> 
       if(Array.isArray(saved) && saved.length===3 && saved.every(x=>typeof x==="string")) setUsage(saved);
     } catch { setNotice("Local usage history unavailable."); }
   },[]);
-  const rows = hud.tasks.filter(t=>names.includes(alias(t.frontmatter?.relay_to)) &&
+  const [stream,setStream] = useState("All");
+  const streams = ["All","Social","Studio","Sales","Evidence","Conversion"];
+  const recipientRows = hud.tasks.filter(t=>names.includes(alias(t.frontmatter?.relay_to)) &&
     (filter==="All" || alias(t.frontmatter.relay_to)===filter));
+  const matches = (title:string,key:string) => key==="All" || title.toLowerCase().startsWith("bright os "+key.toLowerCase()+" review ");
+  const rows = recipientRows.filter(t=>matches(t.title,stream));
   const field = {background:"#0b1b29",color:"#e5f6ff",border:"1px solid #345369",padding:8,borderRadius:6};
   async function queue(){
     setBusy(true);
@@ -140,7 +144,7 @@ export default function AnalyticsView({ hud }: { hud: ReturnType<typeof useHud> 
         body:JSON.stringify({title:project.trim(),agent:to==="VA"?"ALYSSA":to,obsidian_path:"Tasks/Relay-"+crypto.randomUUID()+".md",
           frontmatter:{relay_from:from,relay_to:to,relay_text:message.trim()}})});
       if(!res.ok) throw Error();
-      setMessage(""); setFilter("All"); hud.refresh(); setNotice("Queued in Bright OS. Vault delivery requires the watcher.");
+      setMessage(""); setFilter("All"); setStream("All"); hud.refresh(); setNotice("Queued in Bright OS. Vault delivery requires the watcher.");
     } catch { setNotice("Save unconfirmed. Check the board before retrying."); }
     finally {setBusy(false);}
   }
@@ -167,6 +171,13 @@ export default function AnalyticsView({ hud }: { hud: ReturnType<typeof useHud> 
         <button style={field} disabled={busy||from===to||!message.trim()||!project.trim()}>{busy?"Saving…":"Queue handoff"}</button>
       </form>
       <p role="status">{notice}</p>
+      <div role="group" aria-label="Report stream" style={{display:"flex",flexWrap:"wrap",gap:8,marginBottom:12}}>
+        {streams.map(key => <button key={key} type="button" aria-pressed={stream===key}
+          onClick={()=>setStream(key)} style={{...field,minHeight:44,cursor:"pointer",borderColor:stream===key?C.cyan:C.dim,color:stream===key?C.cyan:"white",fontWeight:stream===key?700:400}}>
+          {key} · {recipientRows.filter(t=>matches(t.title,key)).length}
+        </button>)}
+      </div>
+      <p role="status">{rows.length} recent handoffs · {stream} · {filter}</p>
       <label>Recipient <select style={field} value={filter} onChange={e=>setFilter(e.target.value)}>{["All",...names].map(x=><option key={x}>{x}</option>)}</select></label>
       {!rows.length && <p>No matching handoffs in recent tasks.</p>}
       {rows.map(t=>{
