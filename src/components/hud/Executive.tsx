@@ -62,7 +62,7 @@ export default function Executive({goTab}:ViewCtx){
  <section className="ex-wide"><small>08 / BUSINESS PERFORMANCE</small><h2>Week to date</h2>
  {!recorded.length&&<p>No nonzero revenue or spend recorded. Check brand reporting before interpreting totals.</p>}
  <details open={!!recorded.length}><summary>{d.brands.length} business records · {recorded.length} with activity</summary>
- <table><thead><tr><th>Business</th><th>Revenue</th><th>Spend</th><th>Open</th></tr></thead><tbody>{d.brands.map(b=><tr key={b.id}><td>{b.name}</td><td>{b.revenue_wtd==null?"—":money(Number(b.revenue_wtd))}</td><td>{b.spend_wtd==null?"—":money(Number(b.spend_wtd))}</td><td>{s.open.filter(t=>t.brand_id===b.id).length}</td></tr>)}</tbody></table></details>{link("Brands","brands")}</section>
+ <table><thead><tr><th>Business</th><th>Revenue</th><th>Spend</th><th>Open</th></tr></thead><tbody>{d.brands.map(b=><tr key={b.id}><td>{b.name}</td><td>{b.revenue_wtd==null?"—":money(Number(b.revenue_wtd))}</td><td>{b.spend_wtd==null?"—":money(Number(b.spend_wtd))}</td><td>{s.open.filter(t=>t.brand_id===b.id).length}</td></tr>)}</tbody></table></details>{link("Brands","brands")} {link("Business dashboard","business")}</section>
  <section><small>09 / AI OPERATING COSTS</small><h2>{money(subscription)} / week</h2>
  <p>Subscription estimate · $300 × 12 ÷ 52</p><div className="ex-line">ChatGPT · $100/mo<br/>Claude · $200/mo</div>
  <h3>Metered usage · last 7 days</h3><p>{d.metered===null?(d.count?"Incomplete cost records":"No sessions logged"):money(d.metered)+" across "+d.count+" sessions"}</p>{link("Usage and costs","analytics")}</section>
