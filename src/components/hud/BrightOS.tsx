@@ -10,12 +10,13 @@ import Control from "./Control";
 import CommandView from "./CommandView";
 import BoardView from "./BoardView";
 import BrandsView from "./BrandsView";
+import BusinessView from "./BusinessView";
 import AnalyticsView from "./AnalyticsView";
 import MemoryView from "./MemoryView";
 import MobileView from "./MobileView";
 import AgentDrawer from "./AgentDrawer";
 
-export type Tab = "executive" | "control" | "command" | "board" | "brands" | "analytics" | "memory" | "mobile";
+export type Tab = "executive" | "control" | "command" | "board" | "brands" | "analytics" | "business" | "memory" | "mobile";
 const TABS: [Tab, string][] = [
   ["executive", "EXECUTIVE"],
   ["command", "COMMAND"],
@@ -23,6 +24,7 @@ const TABS: [Tab, string][] = [
   ["board", "BOARD"],
   ["brands", "BRANDS"],
   ["analytics", "ANALYTICS"],
+  ["business", "BUSINESS"],
   ["memory", "MEMORY"],
   ["mobile", "MOBILE"],
 ];
@@ -180,6 +182,7 @@ function Shell() {
           {tab === "control" && <Control {...ctx} />}
           {tab === "board" && <BoardView {...ctx} />}
           {tab === "brands" && <BrandsView hud={hud} />}
+          {tab === "business" && <BusinessView />}
           {tab === "analytics" && <AnalyticsView hud={hud} />}
           {tab === "memory" && <MemoryView hud={hud} showStamp={showStamp} sound={sound} />}
           {tab === "mobile" && <MobileView {...ctx} />}

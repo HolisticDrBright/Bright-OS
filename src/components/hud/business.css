@@ -1,0 +1,21 @@
+.biz { position:relative; max-width:1260px; margin:auto; padding:clamp(16px,3vw,42px); line-height:1.55; color:var(--secondary) }
+.biz h1,.biz h2 { font-family:var(--font-rajdhani),sans-serif; color:var(--bright); font-weight:700; margin:0 }
+.biz h1 { font-size:clamp(28px,4vw,40px) }
+.biz h2 { font-size:22px; margin-bottom:8px }
+.biz small { font:11px var(--font-jbmono),monospace; color:var(--cyan); letter-spacing:.12em; text-transform:uppercase }
+.biz header,.biz-actions,.biz nav { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+.biz header { justify-content:space-between; margin-bottom:12px }
+.biz nav { margin-top:12px; gap:24px }
+.biz section { min-width:0; border:1px solid #17374e; background:#0a1423ee; border-radius:12px; padding:20px }
+.biz-summary,.biz-body,.biz-fields { display:grid; gap:14px; margin:18px 0; grid-template-columns:repeat(3,minmax(0,1fr)) }
+.biz-body { grid-template-columns:2fr 3fr }
+.biz strong { display:block; color:var(--bright); font-size:clamp(21px,2.4vw,32px); overflow-wrap:anywhere; font-variant-numeric:tabular-nums }
+.biz button,.biz select,.biz input,.biz-file { border-radius:6px; border:1px solid #295574; background:#091425; color:var(--bright); padding:10px 12px; cursor:pointer; font:inherit }
+.biz input { width:100%; margin-top:5px; cursor:text; font-size:16px }
+.biz-file { position:relative; overflow:hidden }
+.biz-file input { position:absolute; inset:0; margin:0; opacity:0; cursor:pointer }
+.biz button:hover,.biz-file:hover,.biz button[aria-pressed=true] { background:#0d2e43; color:var(--cyan); border-color:var(--cyan) }
+.biz :focus-visible,.biz-file:focus-within { outline:2px solid var(--gold); outline-offset:2px }
+.biz section button { display:flex; gap:10px; justify-content:space-between; width:100%; margin-top:6px; text-align:left; overflow-wrap:anywhere }
+.biz [role=alert] { color:var(--gold) }
+@media(max-width:780px){.biz-body,.biz-summary {grid-template-columns:1fr}.biz-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.biz section{padding:14px}}
