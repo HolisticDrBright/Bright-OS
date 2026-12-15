@@ -47,9 +47,12 @@ export async function decideDecision(
     .from("decisions")
     .update(patch)
     .eq("id", opts.id)
+    .eq("status", decision.status)
     .select()
-    .single();
+    .maybeSingle();
   if (upErr) return { ok: false, status: 500, error: upErr.message };
+
+  if (!updated) return { ok:false,status:409,error:"Decision changed. Refresh and review." };
 
   // Rejected work goes back to the bench.
   if (opts.action === "rejected" && updated.task_id) {

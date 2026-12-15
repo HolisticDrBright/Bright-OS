@@ -104,7 +104,7 @@ export function monitorIssue(m: Monitor | null | undefined, now: number) {
   if (!m || !Number.isFinite(stamp(m.checked_at))) return "No inbox check";
   if (now - stamp(m.checked_at) > hour || stamp(m.checked_at) > now + 60000) return "Stale inbox check";
   if (
-    !["Corporate Wellness", "Executive Wellness", "Bright Digital"].every((name) =>
+    m.details?.coverage || m.details?.error || !["Corporate Wellness", "Executive Wellness", "Bright Digital"].every((name) =>
       /^[1-9]\d* campaigns? checked$/i.test(m.details?.[name] ?? ""),
     )
   )

@@ -64,7 +64,7 @@ export default function Control({hud,goTab}:ViewCtx){
  <textarea required maxLength={3000} name="report" placeholder="Report or failure details" aria-label="Report" style={{...input,flex:1}}/><button style={input}>Log result</button></form></div></details>})}
  </div></div></section>
  <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,280px),1fr))",gap:12,marginTop:12}}>
- <section style={panel}><button style={input} onClick={()=>goTab("analytics")}>Handoffs ↗</button>{handoffs.map((n,i)=><p key={i}>{String(n.frontmatter.relay_from)} → {String(n.frontmatter.relay_to)} · {n.title} · {relayState(n)}</p>)}{!handoffs.length&&" No open handoffs"}{notes.length===500&&" Showing latest 500 relay records"}</section>
- <section style={panel}><button style={input} onClick={()=>goTab("command")}>Approvals ↗</button>{decisions.map((d,i)=><p key={i}>{d.title}</p>)}{!decisions.length&&" No pending decisions"}</section></div>
+ <section style={panel}><button style={input} onClick={()=>goTab("analytics")}>Handoffs</button>{handoffs.map((n,i)=><p key={i}>{String(n.frontmatter.relay_from)} → {String(n.frontmatter.relay_to)} · {n.title} · {relayState(n)}</p>)}{!handoffs.length&&" No open handoffs"}{notes.length===500&&" Showing latest 500 relay records"}</section>
+ <section style={panel}><button style={input} onClick={()=>goTab("mobile")}>Approvals</button>{decisions.map((d,i)=><p key={i}>{d.title}</p>)}{!decisions.length&&" No pending decisions"}</section></div>
  </div></main>
 }

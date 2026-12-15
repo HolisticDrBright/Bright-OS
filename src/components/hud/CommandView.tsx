@@ -552,7 +552,8 @@ export default function CommandView(ctx: ViewCtx) {
     async (d: DecisionVM, action: "approve" | "reject" | "discuss") => {
       if (action === "discuss") {
         chime(sound, 660, 0.2);
-        await hud.decide(d.id, "discuss");
+        const saved=await hud.decide(d.id,"discuss");
+        if(!saved.ok){showStamp("DISCUSSION UNCONFIRMED",C.red);return}
         setChat((c) => [
           ...c,
           { who: "you", text: `Discuss: ${d.title}`, id: idRef.current++ },
@@ -560,6 +561,7 @@ export default function CommandView(ctx: ViewCtx) {
         ]);
         return;
       }
+      if(!window.confirm("Confirm "+action+" · "+d.title+"?"))return;
       setAnim((a) => ({ ...a, [d.id]: action === "approve" ? "approved" : "rejected" }));
       chime(sound, action === "approve" ? 1046 : 320, 0.3);
       const res = await hud.decide(d.id, action);

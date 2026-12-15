@@ -95,6 +95,7 @@ export default function BoardView(ctx: ViewCtx) {
                       <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
                         <div
                           onClick={() => {
+                            if(!window.confirm("Approve "+decision.title+"?"))return;
                             void hud.decide(decision.id, "approve").then((r) => {
                               if (r.ok) {
                                 showStamp("APPROVED ✓");
@@ -109,7 +110,8 @@ export default function BoardView(ctx: ViewCtx) {
                         </div>
                         <div
                           onClick={() => {
-                            void hud.decide(decision.id, "reject").then(() => chime(sound, 320, 0.3));
+                            if(!window.confirm("Reject "+decision.title+"?"))return;
+                            void hud.decide(decision.id, "reject").then(r => r.ok?chime(sound, 320, 0.3):alert(r.error));
                           }}
                           className="btn-reject"
                           style={{ cursor: "pointer", flex: 1, textAlign: "center", padding: "5px 0", border: "1px solid rgba(255,77,109,.5)", borderRadius: 4, fontFamily: F.rajdhani, fontWeight: 700, fontSize: 10, letterSpacing: ".1em", color: C.red }}

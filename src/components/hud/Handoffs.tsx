@@ -3,6 +3,9 @@ import { useState, useRef } from "react";
 import type { TaskWithRels, useHud } from "./data";
 import { isReport, role, roster, reportStream, relayState, staleRelay } from "@/lib/relay";
 import "./handoffs.css";
+import type { Draft } from "@/lib/planning";
+import { taskNote } from "@/lib/knowledge";
+import { Related } from "./Workflow";
 type Action = "acknowledge" | "result" | "verify" | "return";
 const person = (value: unknown) => role(value) || "Unassigned";
 const when = (time: unknown) =>
@@ -12,23 +15,39 @@ const when = (time: unknown) =>
     timeStyle: "short",
   }) + " PT";
 
-export default function Handoffs({ hud }: { hud: ReturnType<typeof useHud> }) {
+export default function Handoffs({ hud, draft }: { draft?: Draft; hud: ReturnType<typeof useHud> }) {
   const requestId = useRef<string | null>(null);
-  const [to, target] = useState("Cowork"),
-    [brand, assign] = useState(""),
-    [parent, link] = useState<TaskWithRels | null>(null);
+  const [to, target] = useState(draft?.to && draft.to !== "Dr. Bright" ? draft.to : "Cowork"),
+    [brand, assign] = useState(draft?.brand ?? ""),
+    [parent, link] = useState<TaskWithRels | null>(
+      [...hud.tasks, ...hud.reports].find((t) => t.id === draft?.parent) ?? null,
+    );
   const [section, view] = useState("Open"),
     [recipient, filter] = useState("All"),
     [stream, select] = useState("All");
   const [msg, say] = useState(""),
     [busy, wait] = useState(false),
-    [title, setTitle] = useState("");
+    [title, setTitle] = useState(draft?.title ?? "");
+  const [body, write] = useState(draft?.body ?? ""),
+    [criteria, define] = useState(draft?.criteria ?? "");
+  const [expanded, toggle] = useState(!!draft);
+  const overdue = (t: TaskWithRels) => Boolean(t.due_at && Date.parse(t.due_at) < Date.now());
   const all = [...hud.tasks.filter((t) => t.frontmatter?.relay_to), ...hud.reports];
   const streams = Array.from(new Set(hud.reports.map(reportStream).filter(Boolean))).sort();
   const closed = (t: TaskWithRels) => ["verified", "shipped"].includes(t.status);
   const visible = all.filter((t) => {
     if (recipient !== "All" && role(t.frontmatter?.relay_to) !== recipient) return false;
     if (section === "Reports") return isReport(t) && (stream === "All" || stream === reportStream(t));
+    if (isReport(t)) return false;
+    if (section === "Review") return relayState(t) === "Ready for review";
+    if (section === "Overdue") return !closed(t) && overdue(t);
+    if (section === "Attention")
+      return (
+        !closed(t) &&
+        (staleRelay(t, Date.now()) ||
+          ["Vault note missing", "Blocked"].includes(relayState(t)) ||
+          !!(t.frontmatter?.relay_feedback && !t.frontmatter?.relay_result))
+      );
     return !isReport(t) && (section === "Closed" ? closed(t) : !closed(t));
   });
   async function send(method: "POST" | "PATCH", payload: unknown) {
@@ -77,6 +96,9 @@ export default function Handoffs({ hud }: { hud: ReturnType<typeof useHud> }) {
       requestId.current = null;
       link(null);
       setTitle("");
+      write("");
+      define("");
+      toggle(false);
       assign("");
       form.reset();
       view("Open");
@@ -104,7 +126,7 @@ export default function Handoffs({ hud }: { hud: ReturnType<typeof useHud> }) {
         Sync confirms delivery only. Recipients acknowledge their own work. Dr. Bright verifies evidence. Keep
         patient data and credentials out.
       </p>
-      <details id="relay-compose">
+      <details id="relay-compose" open={expanded} onToggle={(e) => toggle(e.currentTarget.open)}>
         <summary>New handoff {parent ? " · linked to " + parent.title : ""}</summary>
         <form
           onSubmit={(e) => {
@@ -147,6 +169,8 @@ export default function Handoffs({ hud }: { hud: ReturnType<typeof useHud> }) {
             required
             placeholder="Brief, blockers and next step"
             name="body"
+            value={body}
+            onChange={(e) => write(e.target.value)}
             maxLength={6000}
             rows={3}
           />
@@ -155,8 +179,11 @@ export default function Handoffs({ hud }: { hud: ReturnType<typeof useHud> }) {
             required
             placeholder="What will verify this work?"
             name="criteria"
+            value={criteria}
+            onChange={(e) => define(e.target.value)}
             maxLength={500}
           />
+          <Related notes={all.map(taskNote)} input={title} />
           <button disabled={busy}>Queue handoff</button>
           {parent && (
             <button type="button" onClick={() => link(null)}>
@@ -167,7 +194,7 @@ export default function Handoffs({ hud }: { hud: ReturnType<typeof useHud> }) {
       </details>
       <div role="status">{msg}</div>
       <nav>
-        {["Open", "Closed", "Reports"].map((k) => (
+        {["Open", "Review", "Overdue", "Attention", "Closed", "Reports"].map((k) => (
           <button key={k} aria-pressed={section === k} onClick={() => view(k)}>
             {k}
           </button>
@@ -201,6 +228,7 @@ export default function Handoffs({ hud }: { hud: ReturnType<typeof useHud> }) {
           <details key={t.id} id={"relay-" + t.id}>
             <summary>
               {sender} → {receiver} · {t.title} · <b>{state}</b>{" "}
+              {overdue(t) && !closed(t) && !isReport(t) ? "· Overdue " : ""}
               {staleRelay(t, Date.now()) ? "· Over 24h" : ""}
             </summary>
             <p>
@@ -220,6 +248,7 @@ export default function Handoffs({ hud }: { hud: ReturnType<typeof useHud> }) {
                 {fm.relay_ack_source === "app" ? "App" : "Self-reported in vault"}
               </p>
             )}
+            {Boolean(fm.relay_previous_result) && <p>Prior result · {String(fm.relay_previous_result)}</p>}
             {Boolean(fm.relay_feedback) && <p>Returned · {String(fm.relay_feedback)}</p>}
             {Boolean(fm.relay_result) && <p>Evidence · {String(fm.relay_result)}</p>}
             {Boolean(fm.relay_verification) && <p>Verification · {String(fm.relay_verification)}</p>}
@@ -233,10 +262,20 @@ export default function Handoffs({ hud }: { hud: ReturnType<typeof useHud> }) {
             <nav>
               <button
                 onClick={() =>
-                  navigator.clipboard.writeText(t.title + "\n" + String(fm.relay_text ?? "")).then(
-                    () => say("Copied."),
-                    () => say("Select the text manually."),
-                  )
+                  navigator.clipboard
+                    .writeText(
+                      t.title +
+                        "\n" +
+                        String(fm.relay_text ?? "") +
+                        "\nVerification · " +
+                        String(fm.relay_criteria ?? "Not specified") +
+                        "\nReference · " +
+                        String(t.obsidian_path ?? t.id),
+                    )
+                    .then(
+                      () => say("Copied."),
+                      () => say("Select the text manually."),
+                    )
                 }
               >
                 Copy brief
@@ -245,6 +284,7 @@ export default function Handoffs({ hud }: { hud: ReturnType<typeof useHud> }) {
                 disabled={busy || !!title}
                 onClick={() => {
                   link(t);
+                  toggle(true);
                   target(
                     role(sender) && sender !== "Dr. Bright"
                       ? sender

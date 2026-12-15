@@ -1,7 +1,7 @@
 "use client";
 import {useState,useEffect,useCallback,useRef} from "react";
 import type {ViewCtx,Tab} from "./BrightOS";
-import Outreach from "./Outreach";
+import {ReviewStrip} from "./Workflow";
 import {suggest,summarize,subscription,type Snapshot,type Finding,type Work} from "./executiveData";
 import {health} from "./health";
 import "./executive.css";
@@ -11,7 +11,8 @@ const date=(s:string)=>new Date(s).toLocaleString("en-US",{timeZone:"America/Los
 function Report({item}:{item:Finding}){
  return <details><summary>{item.title}<small>{item.owner} · {date(item.at)} PT</small></summary><div className="ex-body">{item.body}</div></details>
 }
-export default function Executive({goTab,hud}:ViewCtx){
+export default function Executive(ctx:ViewCtx){
+ const {goTab,hud}=ctx;
  const [d,set]=useState<Snapshot>(),[error,fail]=useState(false),[busy,loading]=useState(false);
  const active=useRef<AbortController|null>(null);
  const refresh=useCallback(async()=>{
@@ -28,29 +29,30 @@ export default function Executive({goTab,hud}:ViewCtx){
  },[]);
  useEffect(()=>{void refresh();const timer=setInterval(()=>{if(!document.hidden)void refresh()},60000);
  return ()=>{clearInterval(timer);active.current?.abort();active.current=null}},[refresh]);
- if(!d)return <main className="ex"><section>{error?"Dashboard unavailable. Check your sign-in and Supabase connection.":"Loading your briefing…"} <button disabled={busy} onClick={refresh}>Retry</button> <button onClick={()=>goTab("command")}>Command ↗</button></section></main>;
- const s=summarize(d);
- const link=(title:string,target:Tab)=><button onClick={()=>goTab(target)}>{title} ↗</button>;
+ if(!d)return <main className="ex"><section>{error?"Dashboard unavailable. Check your sign-in and Supabase connection.":"Loading your briefing…"} <button disabled={busy} onClick={refresh}>Retry</button> <button onClick={()=>goTab("command")}>Command</button></section></main>;
+ const decisions=hud.loaded&&!hud.coreError?hud.decisions:d.decisions;
+ const s=summarize({...d,decisions});
+ const link=(title:string,target:Tab)=><button onClick={()=>goTab(target)}>{title}</button>;
  const tasks=(rows:Work[],empty:string)=>rows.length?rows.map(t=><div className="ex-line" key={t.id}><strong>{t.title}</strong><small>{t.status.replaceAll("_"," ")} · {d.brands.find(b=>b.id===t.brand_id)?.name||s.owner(t)}{t.due_at?" · Due "+date(t.due_at)+" PT":""}</small></div>):<p>{empty}</p>;
  const upcoming=d.jobs.filter(j=>!j.paused&&j.next_at).slice(0,3);
  const recorded=d.brands.filter(b=>Number(b.revenue_wtd)||Number(b.spend_wtd));
  return <main className="ex"><div className="ex-wrap">
  <header><div><small>BRIGHT OS / EXECUTIVE</small><h1>Daily briefing</h1></div><button onClick={refresh} disabled={busy}>{busy?"Refreshing…":(error?"STALE · Retry · ":"Updated ")+date(d.now)+" PT ↻"}</button></header>
  {d.limited&&<p>Task totals cover only the 500 most recently updated records.</p>}
- <Outreach/>
+ <ReviewStrip {...ctx}/>
  <div className="ex-grid">
  <section className="ex-wide ex-hero"><small>01 / ACTION QUEUE</small><h2>Today's priorities</h2>
- {s.priorities.map((p,i)=><button className="ex-priority" key={i} onClick={()=>goTab(p.target)}><b>0{i+1}</b><span>{p.title}<small>{p.reason}</small></span>↗</button>)}
+ {s.priorities.map((p,i)=><button className="ex-priority" key={i} onClick={()=>goTab(p.target==="command"?"mobile":p.target)}><b>0{i+1}</b><span>{p.title}<small>{p.reason}</small></span></button>)}
  {!s.priorities.length&&<p>No outstanding items in the current snapshot.</p>}
  <p>Ranked by failure, approval, deadline and setup status.</p></section>
- <section><small>02 / DECISIONS</small><h2>{d.decisions.length} pending</h2>
- {d.decisions.map((a,i)=><div key={i} className="ex-line">{a.title}<small>Requested {date(a.created_at)} PT</small></div>)}
- {!d.decisions.length&&<p>No decisions awaiting approval.</p>}
- {link("Review decisions","command")}</section>
+ <section><small>02 / DECISIONS</small><h2>{decisions.length} awaiting review</h2>
+ {decisions.map((a,i)=><div key={i} className="ex-line">{a.title}<small>Requested {date(a.created_at)} PT</small></div>)}
+ {!decisions.length&&<p>No decisions awaiting approval.</p>}
+ {link("Review decisions","mobile")}</section>
  <section className="ex-wide"><small>03 / INTELLIGENCE</small><h2>Latest findings</h2>
  {["Codex","Cowork"].map(o=><div key={o}><h3>{o}</h3>{d.findings.some(f=>f.owner===o)?d.findings.filter(f=>f.owner===o).map(f=><Report key={f.title} item={f}/>):<p>No report received.</p>}</div>)}
  </section>
- <section><small>04 / RELIABILITY</small><h2>{s.incidents.length} automation alerts</h2>
+ <section><small>04 / RELIABILITY</small><h2>{s.incidents.length} automation {s.incidents.length===1?"alert":"alerts"}</h2>
  {s.incidents.map(j=><div className="ex-line" key={j.slug}>{j.title}<small>{health(j,Date.parse(d.now))} · {j.owner}</small></div>)}
  <p>{hud.operations?`${hud.operations.unverified} schedules awaiting confirmation · ${hud.operations.pending} sync delays`:"Operations check unavailable"}</p>
  <h3>Next runs · Pacific</h3>{upcoming.map(j=><div key={j.slug} className="ex-line">{j.title}<small>{date(j.next_at!)} · {j.owner}</small></div>)}{link("Automations","control")}</section>
@@ -58,8 +60,8 @@ export default function Executive({goTab,hud}:ViewCtx){
  <section><small>05 / DELIVERY</small><h2>Engineering</h2>
  <p>{s.engineering.length} open · {s.done} verified or shipped tasks updated in 7 days</p>{tasks(s.engineering,"No open Codex assignments.")}{link("Task board","board")}</section>
  <section><small>06 / OPERATIONS</small><h2>Alyssa’s assignments</h2>{tasks(s.va,"No open VA assignments.")}{link("Handoffs","analytics")}</section>
- <section><small>07 / GROWTH</small><h2>Revenue opportunities</h2>
- {s.leads.map(f=><Report key={f.title} item={f}/>)}{tasks(s.opportunities,s.leads.length?"":"No flagged opportunities or lead reports yet.")}{link("Review pipeline","board")}</section>
+ <section><small>07 / GROWTH</small><h2>Research and flagged work</h2>
+ {s.leads.map(f=><Report key={f.title} item={f}/>)}{tasks(s.opportunities,s.leads.length?"":"No flagged opportunities or lead reports yet.")}{link("Review pipeline","pipeline")}</section>
  <section className="ex-wide"><small>08 / BUSINESS PERFORMANCE</small><h2>Shared month · {d.business?.month??"—"}</h2>
  {d.business?<p>Net collections · {d.business.net===null?"—":money(d.business.net/100)} · {d.business.reported} of 7 manual sources · {d.business.feeds} of 6 aggregate feeds{d.business.at?" · saved "+date(d.business.at)+" PT":""}</p>:<p>Shared monthly totals unavailable.</p>}
  <h3>Week to date</h3><p>Legacy brand counters · Unconfirmed zeros hidden.</p>
