@@ -61,7 +61,7 @@ interface HudState {
   tasks: TaskWithRels[];
   reports: TaskWithRels[];
   coreError:boolean;
-  operations:(ReturnType<typeof systemHealth>&{pending:number;asOf:number})|null;
+  operations:(ReturnType<typeof systemHealth>&{pending:number;asOf:number;outreach?:{optouts:number;interest:number;review:number}|null})|null;
   decisions: DecisionJoined[];
   events: HeartbeatEventRow[];
   brands: BrandRow[];
@@ -171,6 +171,7 @@ export function HudDataProvider({ children }: { children: React.ReactNode }) {
   }, [fetchCore]);
 
   const decide = useCallback<HudState["decide"]>(async (id, action) => {
+    try {
     const res = await fetch(`/api/decisions/${id}/decide`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -180,9 +181,10 @@ export function HudDataProvider({ children }: { children: React.ReactNode }) {
       const body = await res.json().catch(() => ({}));
       return { ok: false, error: body.error ?? `HTTP ${res.status}` };
     }
-    setDecisions((prev) => prev.filter((d) => d.id !== id || action === "discuss"));
+    setDecisions((prev) => action==="discuss"?prev.map(d=>d.id===id?{...d,status:"discuss"}:d):prev.filter(d=>d.id!==id));
     void fetchCore();
     return { ok: true };
+    }catch{void fetchCore();return {ok:false,error:"Decision unconfirmed. Refresh to check."}}
   }, [fetchCore]);
 
   const moveTask = useCallback<HudState["moveTask"]>(async (id, status) => {

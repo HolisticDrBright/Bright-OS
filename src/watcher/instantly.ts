@@ -7,16 +7,16 @@ export function division(name:string,id:string):Group|undefined{
  const clean=name.replace(/[_-]/g," ");
  const explicit=groups.filter(g=>(process.env["INSTANTLY_"+g.toUpperCase().replace(" ","_")+"_IDS"]||"").split(",").includes(id));
  if(explicit.length)return explicit.length===1?explicit[0]:undefined;
- const matched=groups.filter((_,i)=>[/\b(bright digital|bds)\b/i,/\b(corporate wellness|corp wellness)\b/i,/\b(exec(utive)? wellness)\b/i][i].test(clean));
+ const matched=groups.filter((_,i)=>[/\b(bright digital|bds)\b/i,/\b(corporate wellness|corp wellness)\b(?!\s+executives?\b)/i,/\b(exec(utive)? wellness|(corp|corporate) wellness\s+executives?)\b/i][i].test(clean));
  return matched.length===1?matched[0]:undefined;
 }
 export function classify(e:Row){
  const body=e.body as {text?:string}|undefined;
- const text=String(body?.text||e.content_preview||"").split(/\n(?:>|On .+wrote:|From:|-----Original)/i)[0].slice(0,2500);
- if(e.is_auto_reply||/\b(out of (the )?office|automatic reply|undeliverable|delivery status notification|auto.reply)\b/i.test(String(e.subject)+" "+text))return "Automated / bounce";
- if(/unsubscribe|remove me|stop (emailing|contacting)|do not contact|opt out/i.test(text))return "Opt-out · check suppression";
- if(/not interested|no thanks|no thank you|not a fit|not looking/i.test(text))return "Declined";
- if(/book a|schedule|available for|let.s (talk|meet)|send (me |us )?(a |your )?(link|calendar)|pricing|how much|interested|more info/i.test(text))return "Possible interest";
+ const text=String(body?.text||e.content_preview||"").split(/(?:^|\n)\s*(?:>|On .+wrote:|From:|-----Original|Begin forwarded message:)/i)[0].slice(0,2500);
+ if(e.is_auto_reply||/\b(out of (the )?office|automatic (reply|response)|undeliverable|delivery status notification|auto.reply|mail delivery (failed|subsystem)|address not found|no longer (with|at) (the |this )?(company|organization))\b/i.test(String(e.subject)+" "+text))return "Automated / bounce";
+ if(/^\s*stop[.!\s]*$|\b(unsubscribe|remove (me|us)|stop (emailing|contacting|sending)|do not (email|contact)|don['’]t (email|contact)|opt[- ]?out)\b/i.test(text))return "Opt-out · check suppression";
+ if(/\b(not interested|no interest|no[ ,]+thanks|no[ ,]+thank you|not a (good )?fit|not looking|not (right )?now|not at this time|no need)\b/i.test(text))return "Declined";
+ if(/\b(book a|schedule|available for|let.s (talk|meet)|send (me |us )?(a |your )?(link|calendar)|pricing|how much|interested|more info(?:rmation)?)\b/i.test(text))return "Possible interest";
  return "Needs review";
 }
 async function page(endpoint:string,params:Record<string,string>){

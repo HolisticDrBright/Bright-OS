@@ -24,7 +24,7 @@ export async function GET() {
       .order("updated_at", { ascending: false })
       .limit(500),
     db.from("agents").select("id,name"),
-    db.from("decisions").select("title,task_id,created_at").eq("status", "pending").order("created_at"),
+    db.from("decisions").select("title,task_id,created_at").in("status", ["pending","discuss"]).order("created_at"),
     db.from("brands").select("id,name,revenue_wtd,spend_wtd").order("name"),
     db.from("bright_manual_reports").select("*").order("ran_at", { ascending: false }).limit(1),
     db

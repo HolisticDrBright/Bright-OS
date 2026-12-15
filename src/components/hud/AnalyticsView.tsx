@@ -1,5 +1,6 @@
 "use client";
 
+import type {Draft} from "@/lib/planning";
 import Handoffs from "./Handoffs";
 import type { useHud } from "./data";
 import { C, F } from "./theme";
@@ -114,7 +115,7 @@ function Telemetry({ hud }: { hud: ReturnType<typeof useHud> }) {
 
 import { useEffect, useState } from "react";
 
-export default function AnalyticsView({ hud }: { hud: ReturnType<typeof useHud> }) {
+export default function AnalyticsView({ hud,draft }: { draft?:Draft;hud: ReturnType<typeof useHud> }) {
   const [usage, setUsage] = useState(["","","Not recorded"]);
   const [notice,setNotice] = useState("");
   useEffect(()=>{
@@ -126,7 +127,8 @@ export default function AnalyticsView({ hud }: { hud: ReturnType<typeof useHud> 
   const field = {background:"#0b1b29",color:"#e5f6ff",border:"1px solid #345369",padding:8,borderRadius:6};
   return <div style={{position:"relative",zIndex:5,height:"calc(100vh - 92px)",overflowY:"auto",color:"#def3ff"}}>
     <section className="hud-panel" style={{margin:14,padding:18,lineHeight:1.6}}>
-      <h2 style={{color:C.cyan}}>AI subscriptions · $300/month · $3,600/year</h2>
+      <Handoffs hud={hud} draft={draft}/>
+      <h2 style={{color:C.cyan,marginTop:20}}>AI subscriptions · $300/month · $3,600/year</h2>
       <p>Weekly usage estimates · {usage[2]} · saved on this browser only. Metered costs appear separately below.</p>
       <form style={{display:"flex",gap:14,flexWrap:"wrap"}} onSubmit={e=>{
         e.preventDefault();
@@ -138,7 +140,7 @@ export default function AnalyticsView({ hud }: { hud: ReturnType<typeof useHud> 
         <button style={field}>Save estimates</button>
       </form>
       <p role="status">{notice}</p>
-      <Handoffs hud={hud}/>
+
     </section>
     <Telemetry hud={hud}/>
   </div>;

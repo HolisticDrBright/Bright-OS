@@ -57,6 +57,8 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
   if (error) return apiError(500, error.message);
   if (!task) return apiError(404, "task not found");
 
+  if(patch.frontmatter&&(task.frontmatter?.relay_to||Object.keys(patch.frontmatter).some(k=>/^relay_(ack|reviewed|verification|result|criteria|parent)/.test(k))))
+    return apiError(422,"Update relay evidence in the handoff workflow.");
   if(task.frontmatter?.relay_criteria){
     if(patch.frontmatter || patch.brand_id !== undefined || patch.agent_id !== undefined || patch.obsidian_path!==undefined ||
        (patch.status==="verified"&&task.status!=="verified"))

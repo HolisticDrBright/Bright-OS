@@ -11,7 +11,7 @@ export async function GET(){
  const [jobs,notes,decisions,manual]=await Promise.all([
   db.from("bright_control").select("*").order("next_at"),
   db.from("tasks").select("title,status,obsidian_path,frontmatter,created_at").not("frontmatter->>relay_to","is",null).order("created_at",{ascending:false}).limit(500),
-  db.from("decisions").select("title,created_at").eq("status","pending").order("created_at"),
+  db.from("decisions").select("title,created_at").in("status",["pending","discuss"]).order("created_at"),
   db.from("bright_manual_reports").select("*").order("ran_at",{ascending:false}).limit(3)
  ]);
  if(manual.error||jobs.error||notes.error||decisions.error) return apiError(503,"Control data unavailable");

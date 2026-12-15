@@ -26,6 +26,8 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   const human = await getHumanActor();
   if (!human) return apiError(401, "unauthorized — deciding requires the human supervisor");
 
+  const origin=req.headers.get("sec-fetch-site");
+  if ((origin && origin!=="same-origin")||req.headers.get("content-type")?.split(";")[0]!=="application/json")return apiError(403,"Use the approval inbox.");
   const { id } = await ctx.params;
   const body = await readJson(req);
   const parsed = schema.safeParse(body);
