@@ -1,0 +1,284 @@
+.performance .p-board {
+  display: grid;
+  grid-template-columns: minmax(255px, 0.8fr) minmax(0, 1.7fr);
+  gap: 18px;
+  align-items: start;
+}
+.performance .p-board > *,
+.performance .p-bar > *,
+.performance .p-board section {
+  min-width: 0;
+}
+.performance .p-bar {
+  margin: 0 0 18px;
+  gap: 12px;
+}
+.performance .p-bar small {
+  margin-left: auto;
+  padding-bottom: 10px;
+}
+.performance .p-list {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+}
+.performance .p-list > small {
+  padding: 6px 10px;
+}
+.performance .p-list button {
+  border: 1px solid transparent;
+  border-top: 1px solid #203c54;
+  border-radius: 7px;
+  background: transparent;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  color: #dcebf9;
+  font-size: 14px;
+  padding: 13px 10px;
+}
+.performance .p-list button[aria-pressed="true"],
+.performance .p-list button:hover {
+  color: #cbfaff;
+  background: #12374d;
+  border-color: #338299;
+}
+.performance .p-list button small {
+  margin-top: 2px;
+  letter-spacing: 0;
+}
+.performance .p-dots {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+}
+.performance .p-dots i {
+  width: 4px;
+  height: 18px;
+  background: #29485e;
+  border-radius: 2px;
+}
+.performance .p-dots i.filled {
+  background: #59cdf6;
+}
+.performance .p-dots i.hit {
+  background: #65e5b1;
+}
+.performance .p-kpi,
+.performance .p-chart {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid #203b52;
+  padding: 7px 0;
+}
+.performance .p-kpi button {
+  border: none;
+  background: none;
+  padding: 4px 0;
+}
+.performance .p-kpi button:hover {
+  color: white;
+}
+.performance .p-kpi span,
+.performance .p-kpi button:last-child,
+.performance .p-chart b {
+  text-align: right;
+}
+.performance .p-kpi span,
+.performance .p-steps b {
+  font-variant-numeric: tabular-nums;
+  color: white;
+  font-weight: 600;
+  font-size: 16px;
+}
+.performance .p-kpi small {
+  margin-top: 2px;
+}
+.performance .s-metric {
+  margin: 0;
+}
+.performance .s-metric b {
+  font-size: clamp(21px, 2vw, 32px);
+}
+.performance .p-scroll {
+  max-width: 100%;
+  overflow: auto;
+  margin: 8px 0 16px;
+}
+.performance .p-scroll table {
+  white-space: nowrap;
+}
+.performance .p-scroll td,
+.performance .p-scroll th {
+  padding: 10px;
+}
+.performance .p-scroll th {
+  color: #90b6ce;
+  font-weight: 500;
+}
+.performance .p-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.performance .p-steps > div {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  background: #0f263b;
+  border: 1px solid #203e57;
+  border-radius: 10px;
+  padding: 14px;
+}
+.performance .p-steps b {
+  font-size: clamp(18px, 2vw, 25px);
+}
+.performance .p-chart {
+  grid-template-columns: minmax(125px, 1fr) minmax(0, 6fr) minmax(90px, 1.3fr);
+}
+.performance .p-chart > div {
+  border-radius: 5px;
+  background: #183349;
+  min-height: 16px;
+}
+.performance .p-chart .empty {
+  background: repeating-linear-gradient(135deg, #0c1a2a, #0c1a2a 4px, #173246 5px, #173246 6px);
+}
+.performance .p-chart i {
+  display: block;
+  height: 16px;
+  background: linear-gradient(90deg, #2877aa, #64d5de);
+  border-radius: 5px;
+}
+.performance .p-checks {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.performance .p-checks label,
+.performance label.p-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.performance input[type="checkbox"] {
+  width: 18px;
+  min-height: 18px;
+}
+.performance pre {
+  background: #06111e;
+  padding: 15px;
+  overflow: auto;
+}
+.performance form,
+.performance details {
+  margin: 14px 0;
+}
+@media (max-width: 800px) {
+  .performance .p-board {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .performance .p-list {
+    display: flex;
+    overflow: auto;
+    gap: 8px;
+    padding: 8px;
+  }
+  .performance .p-list button {
+    min-width: 175px;
+    flex-direction: column;
+    align-items: start;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .performance .p-list > small,
+  .performance .p-list .p-dots {
+    display: none;
+  }
+  .performance .p-bar small {
+    margin-left: 0;
+    padding: 0;
+  }
+  .performance .p-kpi {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px;
+  }
+  .performance .p-kpi button,
+  .performance .p-kpi span {
+    font-size: 13px;
+  }
+  .performance .p-chart {
+    grid-template-columns: 100px minmax(0, 1fr) minmax(55px, 0.8fr);
+    font-size: 11px;
+  }
+  .performance .p-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .performance .p-steps > div {
+    padding: 10px;
+  }
+  .performance .s-nav button {
+    flex: auto;
+    text-align: center;
+  }
+  .performance .p-bar label {
+    flex-grow: 1;
+  }
+  .performance header .flow-line {
+    justify-content: start;
+  }
+}
+.performance .p-outreach {
+  padding-top: 10px;
+}
+.performance .p-outreach .p-steps {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 800px) {
+  .performance .s-nav {
+    flex-wrap: nowrap;
+    overflow: auto;
+    gap: 5px;
+    padding-bottom: 5px;
+    margin-bottom: 8px;
+    scrollbar-width: thin;
+  }
+  .performance .s-nav button {
+    flex-shrink: 0;
+    padding: 8px 11px;
+  }
+  .performance .p-list,
+  .performance .p-asof,
+  .performance .p-bar small {
+    display: none;
+  }
+  .performance .p-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .performance .p-bar label:first-child {
+    grid-column: 1/-1;
+  }
+  .performance .p-bar label,
+  .performance .p-bar input,
+  .performance .p-bar select {
+    min-width: 0;
+  }
+  .performance header {
+    margin-bottom: 6px;
+  }
+  .performance header .flow-line button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .performance .p-steps div:nth-child(3):last-child {
+    grid-column: 1/-1;
+  }
+}

@@ -6,6 +6,8 @@ import { Boot, Particles, Stamp } from "./chrome";
 import { C, F, chime, isoWeekLabel } from "./theme";
 import { deriveDecisions, deriveFleet } from "./derive";
 import Executive from "./Executive";
+import Performance from "./Performance";
+import { heartbeat } from "@/lib/performance/insights";
 import Sales from "./Sales";
 import Control from "./Control";
 import CommandView from "./CommandView";
@@ -23,7 +25,7 @@ import type { Draft, PlanningData } from "@/lib/planning";
 import "./workflow.css";
 
 const TABS = [
-  ["executive", "EXECUTIVE"], ["mobile","APPROVALS"], ["business","BUSINESS"], ["sales","SALES"], ["pipeline","PIPELINE"],
+  ["executive", "EXECUTIVE"], ["mobile","APPROVALS"], ["performance","PERFORMANCE"], ["business","BUSINESS"], ["sales","SALES"], ["pipeline","PIPELINE"],
   ["board","BOARD"], ["analytics","HANDOFFS & COSTS"], ["control","AUTOMATIONS"],
   ["knowledge","KNOWLEDGE"], ["advisory","ADVISORY"], ["brands","BRANDS"], ["command","COMMAND"], ["memory","MEMORY"]
 ] as const;
@@ -87,7 +89,7 @@ function Shell() {
   const issues=ops?ops.alerts+Number(Boolean(ops.inbox))+Number(ops.pending>0)+Number(Boolean(ops.outreach?.optouts)):0;
   const status=!hud.loaded?"CHECKING":hud.metrics?.cost_breaker?.tripped?"COST PAUSE":
     hud.coreError||!ops||!ops.active||ops.outreach===null||!hud.metrics?"DATA GAP":issues?"ATTENTION":
-    ops.unverified||ops.inventoryStale||!ops.sales||ops.sales.gaps||ops.sales.relay!=="Recent heartbeat"?"UNVERIFIED":"CHECKED";
+    heartbeat(ops.watchdog?.checked_at,Date.now())!=="Reporting"||ops.watchdog?.rejected||ops.watchdog?.brief_ok===false||ops.watchdog?.schedule_issues||ops.watchdog?.ghl==="error"||ops.watchdog?.google==="error"||ops.unverified||ops.inventoryStale||!ops.sales||ops.sales.gaps||ops.sales.relay!=="Recent heartbeat"?"UNVERIFIED":"CHECKED";
   const led=status==="CHECKED"?C.green:status==="COST PAUSE"?C.red:C.gold;
   const burn=hud.metrics?.measured_today? "$"+hud.metrics.burn_today_usd.toFixed(2):"—";
   const work=hud.tasks.filter(t=>!["verified","shipped"].includes(t.status));
@@ -190,6 +192,7 @@ function Shell() {
           {tab === "board" && <BoardView {...ctx} />}
           {tab === "brands" && <BrandsView hud={hud} />}
           {tab === "business" && <BusinessView />}
+          {tab === "performance" && <Performance {...ctx} />}
           {tab === "sales" && <Sales {...ctx} />}
           {tab === "analytics" && <AnalyticsView hud={hud} draft={draft} />}
           {tab === "memory" && <MemoryView hud={hud} showStamp={showStamp} sound={sound} />}

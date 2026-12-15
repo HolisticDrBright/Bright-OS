@@ -11,6 +11,8 @@ export const businesses = [
   "Longevity Program",
   "AI Longevity Pro",
   "Petwell",
+  "Software portfolio",
+  "Bright 14",
   "Real estate",
   "Across businesses",
 ] as const;
