@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { HudDataProvider, useHud } from "./data";
 import { Boot, Particles, Stamp } from "./chrome";
 import { C, F, chime, isoWeekLabel } from "./theme";
-import { deriveDecisions, deriveFleet, derivePods } from "./derive";
+import { deriveDecisions, deriveFleet } from "./derive";
 import Executive from "./Executive";
 import Control from "./Control";
 import CommandView from "./CommandView";
@@ -23,7 +23,7 @@ const TABS: [Tab, string][] = [
   ["control", "AUTOMATIONS"],
   ["board", "BOARD"],
   ["brands", "BRANDS"],
-  ["analytics", "ANALYTICS"],
+  ["analytics", "HANDOFFS & COSTS"],
   ["business", "BUSINESS"],
   ["memory", "MEMORY"],
   ["mobile", "MOBILE"],
@@ -60,18 +60,18 @@ function Shell() {
     [hud.agents, hud.tasks, hud.metrics, hud.memory],
   );
   const decisions = useMemo(() => deriveDecisions(hud.decisions, hud.agents), [hud.decisions, hud.agents]);
-  const pods = useMemo(() => derivePods(hud.brands), [hud.brands]);
+
   const pendingCount = decisions.filter((d) => d.status === "pending").length;
 
   const alerts = hud.events.filter((e) => e.severity === "alert").length;
-  const lastBeat = hud.events.find((e) => e.source === "HEARTBEAT");
-  const beatLabel = lastBeat
-    ? new Date(lastBeat.ts).toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit" })
-    : "—";
-  const burn = hud.metrics?.burn_today_usd ?? 0;
-  const cap = hud.metrics?.daily_cap_usd ?? 60;
-  const breakerTripped = hud.metrics?.cost_breaker?.tripped ?? false;
-
+  const ops=hud.operations;
+  const issues=ops?ops.alerts+Number(Boolean(ops.inbox))+Number(ops.pending>0):0;
+  const status=!hud.loaded?"CHECKING":hud.metrics?.cost_breaker?.tripped?"COST PAUSE":
+    hud.coreError||!ops||!ops.active||!hud.metrics?"DATA GAP":issues?"ATTENTION":
+    ops.unverified||ops.inventoryStale?"UNVERIFIED":"CHECKED";
+  const led=status==="CHECKED"?C.green:status==="COST PAUSE"?C.red:C.gold;
+  const burn=hud.metrics?.measured_today? "$"+hud.metrics.burn_today_usd.toFixed(2):"—";
+  const work=hud.tasks.filter(t=>!["verified","shipped"].includes(t.status));
   const goTab = (k: Tab) => {
     setTab(k);
     chime(sound, 520, 0.12);
@@ -85,40 +85,22 @@ function Shell() {
       {!booted && <Boot onSkip={() => setBooted(true)} />}
 
       {/* ============ TOP HUD BAR ============ */}
-      <div style={{ position: "relative", zIndex: 10, display: "flex", alignItems: "center", gap: 20, height: 56, padding: "0 18px", borderBottom: "1px solid rgba(0,212,255,.18)", background: C.panel, backdropFilter: "blur(16px)" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 250 }}>
+      <div style={{ position: "relative", zIndex: 10, display: "flex", alignItems: "center", overflowX:"auto", whiteSpace:"nowrap",gap: 20, height: 56, padding: "0 18px", borderBottom: "1px solid rgba(0,212,255,.18)", background: C.panel, backdropFilter: "blur(16px)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, flexShrink:0 }}>
           <div style={{ fontFamily: F.orbitron, fontWeight: 900, fontSize: 17, color: C.arc, letterSpacing: ".14em", textShadow: "0 0 18px rgba(0,212,255,.7)" }}>
             BRIGHT<span style={{ color: C.cyan }}>OS</span>
           </div>
           <div style={{ fontFamily: F.mono, fontSize: 11, color: C.dim }}>{isoWeekLabel()}</div>
-          <div style={{ width: 8, height: 8, borderRadius: "50%", background: breakerTripped ? C.red : C.green, boxShadow: `0 0 8px ${breakerTripped ? C.red : C.green}`, animation: "ledBlink 2.4s ease-in-out infinite" }} />
-          <div style={{ fontFamily: F.rajdhani, fontWeight: 600, fontSize: 11, letterSpacing: ".16em", color: breakerTripped ? C.red : C.green }}>
-            {breakerTripped ? "PAUSED" : "NOMINAL"}
-          </div>
+          <button style={{color:led,fontFamily:F.mono,fontSize:11,cursor:"pointer"}} onClick={()=>goTab("control")}>● {status}</button>
         </div>
-        <div style={{ flex: 1, display: "flex", justifyContent: "center", gap: 10 }}>
-          {pods.map((p) => (
-            <div key={p.name} className="hud-hover" style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 10px", border: "1px solid rgba(0,212,255,.16)", borderRadius: 6, background: "rgba(10,20,35,.5)" }}>
-              <div style={{ width: 18, height: 18, borderRadius: "50%", background: p.ring, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <div style={{ width: 11, height: 11, borderRadius: "50%", background: "#0A1423" }} />
-              </div>
-              <div>
-                <div style={{ fontFamily: F.rajdhani, fontWeight: 700, fontSize: 10.5, letterSpacing: ".12em", color: C.body }}>{p.name}</div>
-                <div style={{ display: "flex", alignItems: "flex-end", gap: 2, height: 10, marginTop: 2 }}>
-                  {p.spark.map((h, i) => (
-                    <div key={i} style={{ width: 3, borderRadius: 1, background: p.color, height: h }} />
-                  ))}
-                </div>
-              </div>
-            </div>
-          ))}
+        <div style={{flex:"1 0 auto",display:"flex",justifyContent:"center",gap:18,fontFamily:F.mono,fontSize:11}}>
+          <button onClick={()=>goTab("board")}>OPEN {hud.loaded&&!hud.coreError?work.length:"—"}</button>
+          <button onClick={()=>goTab("control")} style={{color:issues?C.gold:C.arc}}>AUTOMATION ALERTS {ops?.alerts??"—"}</button>
+          <button onClick={()=>goTab("analytics")}>SYNC DELAYS {ops?.pending??"—"}</button>
+          <button onClick={()=>goTab("executive")} style={{color:ops?.inbox?C.gold:C.arc}}>{ops?.inbox??(ops?"INBOX CHECKED":"INBOX —")}</button>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 14, minWidth: 330, justifyContent: "flex-end" }}>
-          <div style={{ fontFamily: F.mono, fontSize: 11, color: C.green }}>HEARTBEAT: {beatLabel} ✓</div>
-          <div style={{ fontFamily: F.mono, fontSize: 11, color: C.gold }}>
-            BURN ${burn.toFixed(2)}
-            <span style={{ color: C.dim }}>/${cap}</span>
-          </div>
+        <div style={{display:"flex",alignItems:"center",gap:14,justifyContent:"flex-end"}}>
+          <div style={{fontFamily:F.mono,fontSize:11,color:C.gold}}>API TODAY {burn}</div>
           <div onClick={() => goTab("command")} style={{ position: "relative", cursor: "pointer", fontSize: 15, lineHeight: 1 }} title="Alerts">
             <span style={{ color: C.arc }}>◬</span>
             {alerts > 0 && (
@@ -147,7 +129,7 @@ function Shell() {
       {/* tab strip */}
       <div style={{ position: "relative", zIndex: 10, display: "flex", gap: 4, overflowX:"auto", padding: "0 18px", height: 36, alignItems: "stretch", borderBottom: "1px solid rgba(0,212,255,.12)", background: "rgba(8,16,28,.6)", backdropFilter: "blur(16px)" }}>
         {TABS.map(([k, label]) => (
-          <div
+          <button type="button" aria-pressed={tab===k}
             key={k}
             onClick={() => goTab(k)}
             className="hover-arc"
@@ -159,14 +141,14 @@ function Shell() {
               fontFamily: F.rajdhani,
               fontWeight: 700,
               fontSize: 12,
-              letterSpacing: ".18em",
+              letterSpacing: ".13em",whiteSpace:"nowrap",
               color: tab === k ? C.cyan : C.dim,
               borderBottom: `2px solid ${tab === k ? C.cyan : "transparent"}`,
               textShadow: tab === k ? "0 0 12px rgba(0,212,255,.8)" : "none",
             }}
           >
             {label}
-          </div>
+          </button>
         ))}
         <div style={{ flex: 1 }} />
         <div style={{ display: "flex", alignItems: "center", fontFamily: F.mono, fontSize: 10, color: C.dim }}>

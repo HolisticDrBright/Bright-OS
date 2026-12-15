@@ -57,6 +57,13 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
   if (error) return apiError(500, error.message);
   if (!task) return apiError(404, "task not found");
 
+  if(task.frontmatter?.relay_criteria){
+    if(patch.frontmatter || patch.brand_id !== undefined || patch.agent_id !== undefined || patch.obsidian_path!==undefined ||
+       (patch.status==="verified"&&task.status!=="verified"))
+       return apiError(422,"Use the handoff review workflow.");
+    if(["verified","shipped"].includes(task.status)&&patch.status&&patch.status!=="shipped"&&patch.status!=="verified")
+      return apiError(422,"Create a linked follow-up to reopen verified work.");
+  }
   if (patch.status && patch.status !== task.status) {
     const from = task.status as TaskStatus;
     const to = patch.status as TaskStatus;

@@ -9,6 +9,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { isReport } from "@/lib/relay";
+import type {systemHealth} from "./health";
 import { createBrowserClient } from "@supabase/ssr";
 import type {
   AgentRow,
@@ -57,6 +59,9 @@ export interface StreamHandlers {
 interface HudState {
   agents: AgentRow[];
   tasks: TaskWithRels[];
+  reports: TaskWithRels[];
+  coreError:boolean;
+  operations:(ReturnType<typeof systemHealth>&{pending:number;asOf:number})|null;
   decisions: DecisionJoined[];
   events: HeartbeatEventRow[];
   brands: BrandRow[];
@@ -91,18 +96,22 @@ export function HudDataProvider({ children }: { children: React.ReactNode }) {
   const [brands, setBrands] = useState<BrandRow[]>([]);
   const [metrics, setMetrics] = useState<HudState["metrics"]>(null);
   const [memory, setMemory] = useState<MemoryData | null>(null);
+  const [operations,setOperations]=useState<HudState["operations"]>(null);
+  const [coreError,setCoreError]=useState(false);
   const [loaded, setLoaded] = useState(false);
 
   const fetchCore = useCallback(async () => {
-    const [a, t, d, e, b] = await Promise.all([
+    const [a, t, d, e, b, reports] = await Promise.all([
       getJson<{ agents: AgentRow[] }>("/api/agents"),
-      getJson<{ tasks: TaskWithRels[] }>("/api/tasks?limit=300"),
+      getJson<{ tasks: TaskWithRels[] }>("/api/tasks?limit=500&kind=work"),
       getJson<{ decisions: DecisionJoined[] }>("/api/decisions?status=pending,discuss"),
       getJson<{ events: HeartbeatEventRow[] }>("/api/heartbeat?limit=40"),
       getJson<{ brands: BrandRow[] }>("/api/brands"),
+      getJson<{tasks:TaskWithRels[]}>("/api/tasks?limit=300&kind=reports"),
     ]);
     if (a) setAgents(a.agents);
-    if (t) setTasks(t.tasks);
+    setCoreError(!a||!t||!d||!e||!b||!reports);
+    if(t&&reports)setTasks([...t.tasks,...reports.tasks]);
     if (d) setDecisions(d.decisions);
     if (e) setEvents(e.events);
     if (b) setBrands(b.brands);
@@ -111,7 +120,7 @@ export function HudDataProvider({ children }: { children: React.ReactNode }) {
 
   const fetchMetrics = useCallback(async () => {
     const m = await getJson<NonNullable<HudState["metrics"]>>("/api/metrics/summary");
-    if (m) setMetrics(m);
+    setMetrics(m);
   }, []);
 
   const fetchMemory = useCallback(async () => {
@@ -122,6 +131,7 @@ export function HudDataProvider({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(() => {
     void fetchCore();
     void fetchMetrics();
+    void getJson<HudState["operations"]>("/api/operations").then(setOperations);
     void fetchMemory();
   }, [fetchCore, fetchMetrics, fetchMemory]);
 
@@ -272,7 +282,8 @@ export function HudDataProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<HudState>(
     () => ({
       agents,
-      tasks,
+      tasks:tasks.filter(t=>!isReport(t)),
+      reports:tasks.filter(isReport), operations,coreError,
       decisions,
       events,
       brands,
@@ -286,7 +297,7 @@ export function HudDataProvider({ children }: { children: React.ReactNode }) {
       promoteLine,
       refresh,
     }),
-    [agents, tasks, decisions, events, brands, metrics, memory, loaded, decide, moveTask, sendCommand, sendCommandStream, promoteLine, refresh],
+    [agents, tasks, operations, coreError, decisions, events, brands, metrics, memory, loaded, decide, moveTask, sendCommand, sendCommandStream, promoteLine, refresh],
   );
 
   return <HudContext.Provider value={value}>{children}</HudContext.Provider>;

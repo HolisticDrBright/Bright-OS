@@ -1,3 +1,4 @@
+import {isReport} from "@/lib/relay";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { writeCloseout } from "@/lib/obsidian";
 import { sendMarkdown, escapeHtml } from "@/lib/telegram/send";
@@ -33,7 +34,7 @@ export async function composeCloseout(db: SupabaseClient, now = new Date()): Pro
     db.from("agent_sessions").select("*").gte("started_at", weekStart),
     db.from("agents").select("id,name"),
   ]);
-  const tasks = tasksRes.data ?? [];
+  const tasks = (tasksRes.data ?? []).filter(t=>!isReport(t));
   const brands = brandsRes.data ?? [];
   const agentName = new Map((agentsRes.data ?? []).map((a) => [a.id, a.name]));
 

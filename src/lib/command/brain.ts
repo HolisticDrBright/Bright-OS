@@ -474,7 +474,7 @@ async function queueResearch(ctx: CommandContext, query: string, cost_usd: numbe
   const saved = data && await ctx.db.from("tasks").insert({
     title: "Research: "+query.slice(0,100), agent_id:data.id, status:"assigned",source:"chat",
     obsidian_path:"Tasks/Relay-"+crypto.randomUUID()+".md",
-    frontmatter:{relay_from:"Dr. Bright",relay_to:"Cowork",relay_text:query}
+    frontmatter:{relay_from:"Dr. Bright",relay_to:"Cowork",relay_text:query,relay_criteria:"Provide dated sources, limitations and the next decision for review."}
   });
   if (!saved || saved.error) return {reply:"Could not queue Cowork research.",actions:[],cost_usd};
   return {reply:"Queued for Cowork. Research is pending.",actions:[{tool:"create_task",detail:"Cowork research"}],cost_usd};

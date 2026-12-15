@@ -73,7 +73,7 @@ export function createMockDb(
     b.upsert = (payload: unknown, upsertOptions?: unknown) =>
       chain(() => Object.assign(op, { method: "upsert", payload, upsertOptions }));
     b.delete = () => chain(() => Object.assign(op, { method: "delete" }));
-    for (const f of ["eq", "neq", "in", "gte", "lte", "gt", "lt", "ilike", "like", "is", "contains"]) {
+    for (const f of ["eq", "neq", "in", "gte", "lte", "gt", "lt", "ilike", "like", "or", "is", "contains"]) {
       b[f] = (column: string, value: unknown) => chain(() => op.filters.push({ op: f, column, value }));
     }
     b.order = (column: string, opts?: { ascending?: boolean }) =>

@@ -28,7 +28,7 @@ export function Boot({ onSkip }: { onSkip: () => void }) {
         <div style={{ position: "absolute", inset: 74, borderRadius: "50%", background: "radial-gradient(circle,#FFFFFF 0%,#9BE8FF 35%,rgba(0,212,255,.5) 70%,transparent 100%)", animation: "breathe 1.2s ease-in-out infinite", boxShadow: "0 0 60px rgba(0,212,255,.8)" }} />
       </div>
       <div style={{ fontFamily: F.orbitron, fontWeight: 900, fontSize: 30, color: C.arc, textShadow: "0 0 24px rgba(0,212,255,.9)", animation: "bootStamp 1.1s ease-out both" }}>
-        BRIGHT OS ONLINE
+        BRIGHT OS
       </div>
       <div style={{ fontFamily: F.mono, fontSize: 11, color: C.dim, letterSpacing: ".3em" }}>
         INITIALIZING AGENT FLEET ▸ TAP TO SKIP

@@ -8,6 +8,7 @@ import { C, F, agentGlyph, chime } from "./theme";
 import type { TaskStatus } from "@/types/db";
 
 const COLS: { key: TaskStatus | "shipped_verified"; statuses: TaskStatus[]; label: string; color: string }[] = [
+  { key: "failed", statuses:["failed"], label:"BLOCKED", color:C.red },
   { key: "backlog", statuses: ["backlog"], label: "BACKLOG", color: C.dim },
   { key: "assigned", statuses: ["assigned"], label: "ASSIGNED", color: C.arc },
   { key: "in_progress", statuses: ["in_progress"], label: "IN PROGRESS", color: C.cyan },
@@ -36,7 +37,7 @@ export default function BoardView(ctx: ViewCtx) {
     decisions.find((d) => d.task_id === t.id && d.status === "pending");
 
   return (
-    <div style={{ position: "relative", zIndex: 5, display: "grid", gridTemplateColumns: "repeat(5,1fr)", gap: 12, padding: "14px 16px", height: "calc(100vh - 92px)", animation: "fadeUp .4s ease-out both" }}>
+    <div style={{ position: "relative", zIndex: 5, display: "grid", overflowX:"auto", gridTemplateColumns: "repeat(6,minmax(185px,1fr))", gap: 12, padding: "14px 16px", height: "calc(100vh - 92px)", animation: "fadeUp .4s ease-out both" }}>
       {COLS.map((col) => {
         const cards = hud.tasks.filter((t) => col.statuses.includes(t.status));
         return (

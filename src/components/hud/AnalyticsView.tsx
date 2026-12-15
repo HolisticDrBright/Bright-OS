@@ -1,5 +1,6 @@
 "use client";
 
+import Handoffs from "./Handoffs";
 import type { useHud } from "./data";
 import { C, F } from "./theme";
 
@@ -65,11 +66,11 @@ function Telemetry({ hud }: { hud: ReturnType<typeof useHud> }) {
                 </span>
               </div>
             ))}
-            {models.length === 0 && <div style={{ fontFamily: F.mono, fontSize: 10, color: C.dim }}>no burn yet</div>}
+            {models.length === 0 && <div style={{ fontFamily: F.mono, fontSize: 10, color: C.dim }}>no API sessions recorded</div>}
           </div>
         </div>
         <div style={{ marginTop: 10, fontFamily: F.mono, fontSize: 10, color: C.dim }}>
-          TOTAL 30D SPEND: <span style={{ color: C.gold }}>${m.total_30d_usd.toFixed(2)}</span> · AVG ${(m.total_30d_usd / 30).toFixed(2)}/DAY · TODAY ${m.burn_today_usd.toFixed(2)}
+          {m.measured_month?<>LOGGED API SPEND · 30D <span style={{ color: C.gold }}>${m.total_30d_usd.toFixed(2)}</span> · AVG ${(m.total_30d_usd / 30).toFixed(2)}/DAY · TODAY {m.measured_today?"$"+m.burn_today_usd.toFixed(2):"—"}</>:"No complete API spend records for this period."}
         </div>
       </div>
 
@@ -114,40 +115,15 @@ function Telemetry({ hud }: { hud: ReturnType<typeof useHud> }) {
 import { useEffect, useState } from "react";
 
 export default function AnalyticsView({ hud }: { hud: ReturnType<typeof useHud> }) {
-  const [usage, setUsage] = useState(["100","95","Reported Dec 8, 2026"]);
-  const names=["Codex","Cowork","VA","Dr. Bright"];
-  const alias=(x:unknown)=>x==="Claude"?"Cowork":x==="ChatGPT"?"Codex":String(x);
-  const [to,setTo]=useState("Cowork");
-  const [from,setFrom]=useState("Dr. Bright");
-  const [project,setProject] = useState("");
-  const [message,setMessage] = useState("");
+  const [usage, setUsage] = useState(["","","Not recorded"]);
   const [notice,setNotice] = useState("");
-  const [busy,setBusy] = useState(false);
-  const [filter,setFilter] = useState("All");
   useEffect(()=>{
     try {
       const saved = JSON.parse(localStorage.getItem("bright.usage.v1") || "null");
       if(Array.isArray(saved) && saved.length===3 && saved.every(x=>typeof x==="string")) setUsage(saved);
     } catch { setNotice("Local usage history unavailable."); }
   },[]);
-  const [stream,setStream] = useState("All");
-  const streams = ["All","Social","Studio","Sales","Evidence","Conversion"];
-  const recipientRows = hud.tasks.filter(t=>names.includes(alias(t.frontmatter?.relay_to)) &&
-    (filter==="All" || alias(t.frontmatter.relay_to)===filter));
-  const matches = (title:string,key:string) => key==="All" || title.toLowerCase().startsWith("bright os "+key.toLowerCase()+" review ");
-  const rows = recipientRows.filter(t=>matches(t.title,stream));
   const field = {background:"#0b1b29",color:"#e5f6ff",border:"1px solid #345369",padding:8,borderRadius:6};
-  async function queue(){
-    setBusy(true);
-    try {
-      const res=await fetch("/api/tasks",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({title:project.trim(),agent:to==="VA"?"ALYSSA":to,obsidian_path:"Tasks/Relay-"+crypto.randomUUID()+".md",
-          frontmatter:{relay_from:from,relay_to:to,relay_text:message.trim()}})});
-      if(!res.ok) throw Error();
-      setMessage(""); setFilter("All"); setStream("All"); hud.refresh(); setNotice("Queued in Bright OS. Vault delivery requires the watcher.");
-    } catch { setNotice("Save unconfirmed. Check the board before retrying."); }
-    finally {setBusy(false);}
-  }
   return <div style={{position:"relative",zIndex:5,height:"calc(100vh - 92px)",overflowY:"auto",color:"#def3ff"}}>
     <section className="hud-panel" style={{margin:14,padding:18,lineHeight:1.6}}>
       <h2 style={{color:C.cyan}}>AI subscriptions · $300/month · $3,600/year</h2>
@@ -161,36 +137,8 @@ export default function AnalyticsView({ hud }: { hud: ReturnType<typeof useHud> 
         {["ChatGPT · $100","Claude · $200"].map((name,i)=><label key={name}>{name} <input required type="number" min="0" max="100" style={{...field,width:72}} value={usage[i]} onChange={e=>setUsage(usage.map((v,j)=>j===i?e.target.value:v))}/>% <progress max={100} value={Number(usage[i])}/></label>)}
         <button style={field}>Save estimates</button>
       </form>
-      <h2 style={{marginTop:20,color:C.cyan}}>Shared handoffs</h2>
-      <p>Drafts only. No automatic model calls. Keep patient data and credentials out.</p>
-      <form style={{display:"grid",gap:8}} onSubmit={e=>{e.preventDefault();void queue();}}>
-        <label>From <select style={field} value={from} onChange={e=>setFrom(e.target.value)}>{names.map(x=><option key={x}>{x}</option>)}</select></label>
-        <label>To <select style={field} value={to} onChange={e=>setTo(e.target.value)}>{names.map(x=><option key={x}>{x}</option>)}</select></label>
-        <input style={field} aria-label="Project" placeholder="Project / task" value={project} maxLength={120} onChange={e=>setProject(e.target.value)}/>
-        <textarea style={field} aria-label="Handoff" rows={4} maxLength={6000} placeholder="What changed, evidence or commit, blockers, next step, approval needed" value={message} onChange={e=>setMessage(e.target.value)}/>
-        <button style={field} disabled={busy||from===to||!message.trim()||!project.trim()}>{busy?"Saving…":"Queue handoff"}</button>
-      </form>
       <p role="status">{notice}</p>
-      <div role="group" aria-label="Report stream" style={{display:"flex",flexWrap:"wrap",gap:8,marginBottom:12}}>
-        {streams.map(key => <button key={key} type="button" aria-pressed={stream===key}
-          onClick={()=>setStream(key)} style={{...field,minHeight:44,cursor:"pointer",borderColor:stream===key?C.cyan:C.dim,color:stream===key?C.cyan:"white",fontWeight:stream===key?700:400}}>
-          {key} · {recipientRows.filter(t=>matches(t.title,key)).length}
-        </button>)}
-      </div>
-      <p role="status">{rows.length} recent handoffs · {stream} · {filter}</p>
-      <label>Recipient <select style={field} value={filter} onChange={e=>setFilter(e.target.value)}>{["All",...names].map(x=><option key={x}>{x}</option>)}</select></label>
-      {!rows.length && <p>No matching handoffs in recent tasks.</p>}
-      {rows.map(t=>{
-        const body=String(t.frontmatter.relay_text??"");
-        const sender=alias(t.frontmatter.relay_from);
-        return <details key={t.id} style={{padding:10,borderBottom:"1px solid #345369"}}>
-          <summary>{sender} → {alias(t.frontmatter.relay_to)} · {t.title} · {t.status} · {new Date(t.created_at).toLocaleString()}</summary>
-          <p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{body}</p>
-          <p>{t.obsidian_path} · {t.frontmatter.brightos_synced_at?"Sync marker recorded":"Awaiting sync"}</p>
-          <button style={field} onClick={()=>navigator.clipboard.writeText(t.title+"\n"+body).then(()=>setNotice("Copied."),()=>setNotice("Select the text manually."))}>Copy brief</button>
-          <button style={field} disabled={!!message||busy} onClick={()=>{setFrom(alias(t.frontmatter.relay_to));setTo(sender);setProject(t.title);setMessage("In reply to "+t.id+"\n");}}>Reply</button>
-        </details>;
-      })}
+      <Handoffs hud={hud}/>
     </section>
     <Telemetry hud={hud}/>
   </div>;

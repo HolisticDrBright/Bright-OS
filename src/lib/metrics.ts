@@ -4,6 +4,8 @@ import { env } from "@/lib/env";
 import { startOfTodayIso } from "@/lib/guardrails";
 
 export interface MetricsSummary {
+  measured_today: boolean;
+  measured_month:boolean;
   burn_today_usd: number;
   daily_cap_usd: number;
   total_30d_usd: number;
@@ -157,6 +159,8 @@ export function aggregateMetrics(input: {
   const totalModel = [...byModel.values()].reduce((a, b) => a + b, 0) || 1;
 
   return {
+    measured_today:input.sessions30d.some(s=>dayKey(s.started_at,tz)===todayKey)&&input.sessions30d.every(s=>dayKey(s.started_at,tz)!==todayKey||s.cost_usd!=null),
+    measured_month:input.sessions30d.length>0&&input.sessions30d.every(s=>s.cost_usd!=null),
     burn_today_usd: round2(burnToday),
     daily_cap_usd: cap,
     total_30d_usd: round2(total30),
@@ -194,8 +198,8 @@ export async function buildMetricsSummary(db: SupabaseClient, now = new Date()):
     db.from("agent_sessions").select("*").gte("started_at", d30),
     db.from("agents").select("id,name"),
     db.from("brands").select("name,tier,revenue_wtd,spend_wtd,metrics"),
-    db.from("tasks").select("id,status").gte("updated_at", d7),
-    db.from("tasks").select("id,status,brand_id").gte("updated_at", d30),
+    db.from("tasks").select("id,status").or("obsidian_path.is.null,obsidian_path.not.ilike.Tasks/Relay-report-*").gte("updated_at", d7),
+    db.from("tasks").select("id,status,brand_id").or("obsidian_path.is.null,obsidian_path.not.ilike.Tasks/Relay-report-*").gte("updated_at", d30),
     db.from("claims").select("id", { count: "exact", head: true }).eq("verified", false),
   ]);
   for (const r of [sessions, agents, brands, done7, tasks30]) {

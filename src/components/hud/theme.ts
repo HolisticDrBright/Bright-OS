@@ -45,6 +45,7 @@ export function agentGlyph(name: string, kind?: string): string {
   if (n.startsWith("COWORK")) return "CW";
   if (n.startsWith("OPENCLAW")) return "OC";
   if (n.startsWith("HERMES")) return "HM";
+  if (n === "DR. BRIGHT") return "DB";
   if (kind === "human" || n.includes("VA")) return "VA";
   return n.replace(/[^A-Z]/g, "").slice(0, 2) || "AG";
 }

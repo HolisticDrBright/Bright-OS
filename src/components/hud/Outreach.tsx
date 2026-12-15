@@ -1,4 +1,5 @@
 "use client";
+import {monitorIssue} from "./health";
 import {useState,useEffect,useCallback} from "react";
 type Thread={thread_key:string;division:string;category:string;received_at:string;stage:string;revenue:number|null;reviewed_at:string|null};
 type Feed={rows:Thread[];total:number;monitor:{checked_at:string;details:Record<string,string>}|null};
@@ -27,7 +28,8 @@ export default function Outreach(){
  const priority=(t:Thread)=>t.category.startsWith("Opt-out")?0:t.category==="Possible interest"?1:2;
  return <section style={{marginBottom:16}}>
  <small>OUTREACH / INSTANTLY · READ ONLY</small>
- <h2>{m?pending.length+" threads to review":"Awaiting first inbox check"}</h2>
+ <h2>{m?pending.length+" stored threads to review":"Awaiting first inbox check"}</h2>
+ {(error||monitorIssue(m,Date.now()))&&<p role="alert">{monitorIssue(m,Date.now())} · Coverage unverified. Check Unibox for recent replies.</p>}
  {error&&<p role="alert">{error}</p>}
  {m&&<><p>Last attempt {date(m.checked_at)} PT {Date.now()-Date.parse(m.checked_at)>3600000?"· STALE":""} · 30-day scan · Latest 500 stored threads</p>
  {Object.entries(m.details).map(([name,status])=><span key={name} style={{marginRight:18,color:status.includes("campaigns checked")?"#8ee9d6":"#ffc66d"}}>{name} · {status}</span>)}

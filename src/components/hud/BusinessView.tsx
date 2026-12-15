@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { emptyBook, fields, fromCSV, months, rollup, sources, toCSV, totals, validEntry } from "./business";
+import { emptyBook, fields, fromCSV, monthsFor, rollup, sources, toCSV, totals, validEntry } from "./business";
 import "./business.css";
 
-const key = "bright-os.business.2027.v1";
+import {BusinessSources} from "./BusinessSources";
+import {todayPT} from "@/lib/business-metrics";
+const draftKey=(year:number)=>"bright-os.business."+year+".v1";
 const notes = [
   "Jane · Count completed in-person appointments only.",
   "Practice Better · Count completed virtual appointments only.",
@@ -17,19 +19,23 @@ const notes = [
 const usd = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"});
 const money = (cents: number | null) => cents === null ? "—" : usd.format(cents / 100);
 
-function initial() {
+function initial(year:number) {
   try {
-    const csv = localStorage.getItem(key);
-    return { book: csv ? fromCSV(csv) : emptyBook(), blocked: false };
+    const csv = localStorage.getItem(draftKey(year));
+    return { book: csv ? fromCSV(csv,year) : emptyBook(), blocked: false };
   } catch {
     return { book: emptyBook(), blocked: true };
   }
 }
 
 export default function BusinessView() {
-  // The HUD mounts views only after its client-side boot has completed.
-  const [state, setState] = useState(initial);
-  const [month, setMonth] = useState(0);
+  const [year,setYear]=useState(()=>Number(todayPT().slice(0,4)));
+  return <YearBook key={year} year={year} setYear={setYear}/>;
+}
+function YearBook({year,setYear}:{year:number;setYear:(year:number)=>void}){
+  const months=monthsFor(year);
+  const [state, setState] = useState(()=>initial(year));
+  const [month, setMonth] = useState(Math.max(0,months.indexOf(todayPT().slice(0,7))));
   const [source, setSource] = useState(0);
   const [message, setMessage] = useState("");
   const { book, blocked } = state;
@@ -43,7 +49,7 @@ export default function BusinessView() {
   function save(next: string[][]) {
     let failed = blocked;
     if (!failed) {
-      try { localStorage.setItem(key, toCSV(next)); }
+      try { localStorage.setItem(draftKey(year), toCSV(next,year)); }
       catch { failed = true; }
     }
     setState({ book: next, blocked: failed });
@@ -78,9 +84,9 @@ export default function BusinessView() {
 
   function download() {
     const link = document.createElement("a");
-    const url = URL.createObjectURL(new Blob(["\uFEFF", toCSV(book)], {type: "text/csv;charset=utf-8"}));
+    const url = URL.createObjectURL(new Blob(["\uFEFF", toCSV(book,year)], {type: "text/csv;charset=utf-8"}));
     link.href = url;
-    link.download = "Bright-2027-totals.csv";
+    link.download = "Bright-"+year+"-totals.csv";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -88,23 +94,26 @@ export default function BusinessView() {
   async function restore(file: File) {
     try {
       if (file.size > 100000) throw Error();
-      const next = fromCSV(await file.text());
+      const next = fromCSV(await file.text(),year);
       if (!window.confirm("Replace all 12 months in this browser with " + file.name + "?")) return;
       save(next);
       setMessage("Restored all 84 monthly source rows.");
     } catch {
-      setMessage("Import declined. Use an unmodified Bright 2027 dashboard CSV export.");
+      setMessage("Import declined. Use an unmodified matching annual dashboard CSV export.");
     }
   }
 
   return <main className="biz">
     <header>
-      <div><small>OPERATIONS / 2027</small><h1>Business dashboard</h1></div>
+      <div><small>OPERATIONS / {year}</small><h1>Business dashboard</h1></div>
       <div className="biz-actions">
-        <select aria-label="Reporting month" value={month} onChange={e => setMonth(Number(e.target.value))}>
-          {months.map((m, i) => <option key={m} value={i}>{new Date(2027, i, 1).toLocaleString("en-US", {month:"long", year:"numeric"})}</option>)}
+        <select aria-label="Reporting year" value={year} onChange={e=>{if(!blocked||confirm("Local storage failed. Export before switching years. Leave this draft?"))setYear(Number(e.target.value))}}>
+         {Array.from({length:Math.max(2028,Number(todayPT().slice(0,4))+1)-2025},(_,i)=><option key={i}>{2026+i}</option>)}
         </select>
-        <button onClick={snapshot} disabled={saving || rows.every(r => r.every(x => !x))}>{saving ? "Saving…" : "Save month to vault"}</button>
+        <select aria-label="Reporting month" value={month} onChange={e => setMonth(Number(e.target.value))}>
+          {months.map((m, i) => <option key={m} value={i}>{new Date(year, i, 1).toLocaleString("en-US", {month:"long", year:"numeric"})}</option>)}
+        </select>
+        <button onClick={snapshot} disabled={saving || rows.every(r => r.every(x => !x))}>{saving ? "Saving…" : "Save draft to vault"}</button>
         <button onClick={download}>Export CSV</button>
         <label className="biz-file">Import CSV<input type="file" accept=".csv" onChange={e => {
           const file = e.target.files?.[0];
@@ -113,10 +122,10 @@ export default function BusinessView() {
         }} /></label>
       </div>
     </header>
-    <p>Manual totals only. Leave unknowns blank and enter 0 for verified zeros. Keep patient and customer details out.</p>
+    <p>Browser draft · manual totals. Leave unknowns blank and enter 0 for verified zeros. Keep patient and customer details out.</p>
     <p role="status">{blocked ? "Storage unavailable. Export before leaving this view." : "Autosaved on this browser. Save a month as a vault note or export all months to CSV."} {message}</p>
     <div className="biz-summary">
-      <section><small>Portfolio net collections</small><strong>{money(all.net)}</strong>{all.count} / 7 sources reported</section>
+      <section><small>Draft net collections</small><strong>{money(all.net)}</strong>{all.count} / 7 sources reported</section>
       <section><small>Clinic subtotal</small><strong>{money(clinic.net)}</strong>{clinic.count} / 2 visit types reported</section>
       <section><small>Selected source after costs</small><strong>{money(metric.afterCosts)}</strong>{sources[source]}</section>
     </div>
@@ -136,6 +145,9 @@ export default function BusinessView() {
       </section>
     </div>
     <p>Count rescheduled visits once on the final date. Record each payment once with the collecting source. Net collections subtract refunds. After costs also subtracts entered costs.</p>
+    <BusinessSources key={months[month]} month={months[month]} rows={rows} replace={replacement=>{
+       const next=book.slice();next.splice(start,sources.length,...replacement);save(next);
+    }}/>
     <nav aria-label="Business tools">
       <a href="https://login.healthexpertsalliance.io/v2/location/jLG1TNDDaVpR5AztqX4F/opportunities/pipeline">Pipelines ↗</a>
       <a href="https://login.healthexpertsalliance.io/v2/location/jLG1TNDDaVpR5AztqX4F/settings/tags?query=b27-&page=1">Tags ↗</a>

@@ -9,7 +9,7 @@ import { renderCommandBoard, vaultConfigured, writeCommandBoard } from "@/lib/ob
 export async function syncBoardNote(db: SupabaseClient, now = new Date()): Promise<boolean> {
   if (!vaultConfigured()) return false;
   const [tasks, agents, brands] = await Promise.all([
-    db.from("tasks").select("*").order("updated_at", { ascending: false }).limit(500),
+    db.from("tasks").select("*").or("obsidian_path.is.null,obsidian_path.not.ilike.Tasks/Relay-report-*").order("updated_at", { ascending: false }).limit(500),
     db.from("agents").select("id,name"),
     db.from("brands").select("id,name"),
   ]);

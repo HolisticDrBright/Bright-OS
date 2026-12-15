@@ -1,3 +1,4 @@
+import {isReport} from "./relay";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { env } from "@/lib/env";
@@ -47,6 +48,7 @@ export async function writeCloseout(week: string, md: string): Promise<string | 
 }
 
 const BOARD_COLUMNS: { status: TaskStatus; label: string }[] = [
+  { status: "failed", label: "BLOCKED" },
   { status: "backlog", label: "BACKLOG" },
   { status: "assigned", label: "ASSIGNED" },
   { status: "in_progress", label: "IN PROGRESS" },
@@ -76,7 +78,7 @@ export function renderCommandBoard(input: {
     "",
   ];
   for (const col of BOARD_COLUMNS) {
-    const rows = input.tasks.filter((t) => t.status === col.status);
+    const rows = input.tasks.filter((t) => t.status === col.status && !isReport(t));
     lines.push(`## ${col.label} (${rows.length})`, "");
     for (const t of rows) {
       const bits = [

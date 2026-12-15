@@ -28,6 +28,9 @@ export async function GET(req: NextRequest) {
     .order("updated_at", { ascending: false })
     .limit(limit);
 
+  const kind=url.searchParams.get("kind");
+  if(kind==="work")query=query.or("obsidian_path.is.null,obsidian_path.not.ilike.Tasks/Relay-report-*");
+  if(kind==="reports")query=query.ilike("obsidian_path","Tasks/Relay-report-%");
   if (status) {
     const statuses = status.split(",").map((s) => s.trim());
     query = statuses.length > 1 ? query.in("status", statuses) : query.eq("status", statuses[0]);
@@ -87,6 +90,8 @@ export async function POST(req: NextRequest) {
   const db = createAdminClient();
   const input = parsed.data;
 
+  if(Object.keys(input.frontmatter??{}).some(k=>/^relay_(ack|reviewed|verification|result|criteria|parent)/.test(k)))
+    return apiError(422,"Use the handoff workflow.");
   // New tasks enter at backlog/assigned; nobody spawns work directly into
   // verified/shipped and skips the gates.
   const status = input.status ?? "backlog";

@@ -2,6 +2,10 @@
 
 /* ============ BRIGHT OS design tokens ============ */
 :root {
+  --font-inter: "Inter Variable";
+  --font-rajdhani: "Rajdhani";
+  --font-orbitron: "Orbitron Variable";
+  --font-jbmono: "JetBrains Mono Variable";
   --bg: #050a14;
   --panel: rgba(10, 20, 35, 0.55);
   --cyan: #00d4ff;

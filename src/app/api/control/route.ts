@@ -1,3 +1,4 @@
+import {groupJobs} from "@/components/hud/health";
 import { getHumanActor } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { json,apiError } from "@/lib/http";
@@ -14,10 +15,10 @@ export async function GET(){
   db.from("bright_manual_reports").select("*").order("ran_at",{ascending:false}).limit(3)
  ]);
  if(manual.error||jobs.error||notes.error||decisions.error) return apiError(503,"Control data unavailable");
- return json({manual:manual.data,jobs:jobs.data,notes:notes.data,decisions:decisions.data,asOf:new Date().toISOString()},{headers:{"Cache-Control":"private, no-store"}});
+ return json({manual:manual.data,jobs:groupJobs(jobs.data),notes:notes.data,decisions:decisions.data,asOf:new Date().toISOString()},{headers:{"Cache-Control":"private, no-store"}});
 }
 
-const receipt=z.object({slug:z.string().regex(/^[a-z0-9-]+$/),ran_at:z.string().datetime(),outcome:z.enum(["completed","failed","no_update"]),report:z.string().trim().min(1).max(3000)});
+const receipt=z.object({slug:z.string().regex(/^[a-z0-9-]+$/),ran_at:z.string().datetime(),outcome:z.enum(["completed","failed","no_update","partial"]),report:z.string().trim().min(1).max(3000)});
 export async function POST(req:Request){
  if(!await getHumanActor()) return apiError(401,"Operator required");
  if(req.headers.get("sec-fetch-site")!=="same-origin"||!req.headers.get("content-type")?.startsWith("application/json")) return apiError(403,"Same origin required");

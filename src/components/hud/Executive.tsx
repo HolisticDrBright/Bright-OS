@@ -11,7 +11,7 @@ const date=(s:string)=>new Date(s).toLocaleString("en-US",{timeZone:"America/Los
 function Report({item}:{item:Finding}){
  return <details><summary>{item.title}<small>{item.owner} · {date(item.at)} PT</small></summary><div className="ex-body">{item.body}</div></details>
 }
-export default function Executive({goTab}:ViewCtx){
+export default function Executive({goTab,hud}:ViewCtx){
  const [d,set]=useState<Snapshot>(),[error,fail]=useState(false),[busy,loading]=useState(false);
  const active=useRef<AbortController|null>(null);
  const refresh=useCallback(async()=>{
@@ -52,6 +52,7 @@ export default function Executive({goTab}:ViewCtx){
  </section>
  <section><small>04 / RELIABILITY</small><h2>{s.incidents.length} automation alerts</h2>
  {s.incidents.map(j=><div className="ex-line" key={j.slug}>{j.title}<small>{health(j,Date.parse(d.now))} · {j.owner}</small></div>)}
+ <p>{hud.operations?`${hud.operations.unverified} schedules awaiting confirmation · ${hud.operations.pending} sync delays`:"Operations check unavailable"}</p>
  <h3>Next runs · Pacific</h3>{upcoming.map(j=><div key={j.slug} className="ex-line">{j.title}<small>{date(j.next_at!)} · {j.owner}</small></div>)}{link("Automations","control")}</section>
  <section style={{gridColumn:"1 / -1"}}><small>WORKLOAD / ACTIVE ASSIGNMENTS</small>{["Codex","Cowork","Alyssa","Dr. Bright"].map(n=><span key={n} style={{marginRight:22}}>{n} · {s.open.filter(t=>suggest(t,s.owner(t))===n).length} assigned or proposed</span>)}{s.open.filter(t=>s.owner(t)==="Unassigned").map(t=><p key={t.id}>{t.title} → Suggested: {suggest(t,"Unassigned")}</p>)}{link("Review handoffs","analytics")}</section>
  <section><small>05 / DELIVERY</small><h2>Engineering</h2>
@@ -59,10 +60,12 @@ export default function Executive({goTab}:ViewCtx){
  <section><small>06 / OPERATIONS</small><h2>Alyssa’s assignments</h2>{tasks(s.va,"No open VA assignments.")}{link("Handoffs","analytics")}</section>
  <section><small>07 / GROWTH</small><h2>Revenue opportunities</h2>
  {s.leads.map(f=><Report key={f.title} item={f}/>)}{tasks(s.opportunities,s.leads.length?"":"No flagged opportunities or lead reports yet.")}{link("Review pipeline","board")}</section>
- <section className="ex-wide"><small>08 / BUSINESS PERFORMANCE</small><h2>Week to date</h2>
+ <section className="ex-wide"><small>08 / BUSINESS PERFORMANCE</small><h2>Shared month · {d.business?.month??"—"}</h2>
+ {d.business?<p>Net collections · {d.business.net===null?"—":money(d.business.net/100)} · {d.business.reported} of 7 manual sources · {d.business.feeds} of 6 aggregate feeds{d.business.at?" · saved "+date(d.business.at)+" PT":""}</p>:<p>Shared monthly totals unavailable.</p>}
+ <h3>Week to date</h3><p>Legacy brand counters · Unconfirmed zeros hidden.</p>
  {!recorded.length&&<p>No nonzero revenue or spend recorded. Check brand reporting before interpreting totals.</p>}
  <details open={!!recorded.length}><summary>{d.brands.length} business records · {recorded.length} with activity</summary>
- <table><thead><tr><th>Business</th><th>Revenue</th><th>Spend</th><th>Open</th></tr></thead><tbody>{d.brands.map(b=><tr key={b.id}><td>{b.name}</td><td>{b.revenue_wtd==null?"—":money(Number(b.revenue_wtd))}</td><td>{b.spend_wtd==null?"—":money(Number(b.spend_wtd))}</td><td>{s.open.filter(t=>t.brand_id===b.id).length}</td></tr>)}</tbody></table></details>{link("Brands","brands")} {link("Business dashboard","business")}</section>
+ <table><thead><tr><th>Business</th><th>Revenue</th><th>Spend</th><th>Open</th></tr></thead><tbody>{d.brands.map(b=><tr key={b.id}><td>{b.name}</td><td>{!Number(b.revenue_wtd)?"—":money(Number(b.revenue_wtd))}</td><td>{!Number(b.spend_wtd)?"—":money(Number(b.spend_wtd))}</td><td>{s.open.filter(t=>t.brand_id===b.id).length}</td></tr>)}</tbody></table></details>{link("Brands","brands")} {link("Business dashboard","business")}</section>
  <section><small>09 / AI OPERATING COSTS</small><h2>{money(subscription)} / week</h2>
  <p>Subscription estimate · $300 × 12 ÷ 52</p><div className="ex-line">ChatGPT · $100/mo<br/>Claude · $200/mo</div>
  <h3>Metered usage · last 7 days</h3><p>{d.metered===null?(d.count?"Incomplete cost records":"No sessions logged"):money(d.metered)+" across "+d.count+" sessions"}</p>{link("Usage and costs","analytics")}</section>
