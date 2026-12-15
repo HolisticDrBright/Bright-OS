@@ -307,7 +307,7 @@ export function Planning(ctx: ViewCtx & { page: "pipeline" | "advisory" }) {
     .filter(
       (n) =>
         n.task &&
-        (["bds", "sales", "growth", "conversion", "discovery"].includes(n.kind) ||
+        (["bds", "sales", "outreach", "growth", "conversion", "discovery"].includes(n.kind) ||
           n.task.frontmatter?.opportunity === true ||
           n.task.frontmatter?.category === "opportunity") &&
         !["verified", "shipped"].includes(n.task.status),
@@ -466,7 +466,7 @@ export function Planning(ctx: ViewCtx & { page: "pipeline" | "advisory" }) {
                             <p>{n.path}</p>
                             {linked ? (
                               <p>Linked · {linked.payload.title}</p>
-                            ) : n.kind === "sales" ? (
+                            ) : ["sales","outreach"].includes(n.kind) ? (
                               <p>Open Unibox to verify replies.</p>
                             ) : (
                               <button disabled={!available} onClick={() => start({ kind, source: n })}>
@@ -480,6 +480,7 @@ export function Planning(ctx: ViewCtx & { page: "pipeline" | "advisory" }) {
                     </section>
                     <section>
                       <small>LOCAL SALES RESEARCH</small>
+                      <button onClick={() => ctx.goTab("sales")}>Open Sales dashboard</button>
                       <h3>Output times · PT</h3>
                       {archive.data?.sales?.length ? (
                         archive.data.sales.map((s) => (

@@ -35,6 +35,7 @@ export default function Executive(ctx:ViewCtx){
  const link=(title:string,target:Tab)=><button onClick={()=>goTab(target)}>{title}</button>;
  const tasks=(rows:Work[],empty:string)=>rows.length?rows.map(t=><div className="ex-line" key={t.id}><strong>{t.title}</strong><small>{t.status.replaceAll("_"," ")} · {d.brands.find(b=>b.id===t.brand_id)?.name||s.owner(t)}{t.due_at?" · Due "+date(t.due_at)+" PT":""}</small></div>):<p>{empty}</p>;
  const upcoming=d.jobs.filter(j=>!j.paused&&j.next_at).slice(0,3);
+ const sales=hud.operations?.sales;
  const recorded=d.brands.filter(b=>Number(b.revenue_wtd)||Number(b.spend_wtd));
  return <main className="ex"><div className="ex-wrap">
  <header><div><small>BRIGHT OS / EXECUTIVE</small><h1>Daily briefing</h1></div><button onClick={refresh} disabled={busy}>{busy?"Refreshing…":(error?"STALE · Retry · ":"Updated ")+date(d.now)+" PT ↻"}</button></header>
@@ -55,6 +56,9 @@ export default function Executive(ctx:ViewCtx){
  <section><small>04 / RELIABILITY</small><h2>{s.incidents.length} automation {s.incidents.length===1?"alert":"alerts"}</h2>
  {s.incidents.map(j=><div className="ex-line" key={j.slug}>{j.title}<small>{health(j,Date.parse(d.now))} · {j.owner}</small></div>)}
  <p>{hud.operations?`${hud.operations.unverified} schedules awaiting confirmation · ${hud.operations.pending} sync delays`:"Operations check unavailable"}</p>
+ <h3>Sales coverage</h3>
+ {sales?<p>{sales.gaps ? sales.gaps+" sales sources need review" : "Sales feeds checked"} · {sales.relay} · {sales.held??"—"} on review hold</p>:<p>Sales coverage unavailable.</p>}
+ {link("Open Sales","sales")}
  <h3>Next runs · Pacific</h3>{upcoming.map(j=><div key={j.slug} className="ex-line">{j.title}<small>{date(j.next_at!)} · {j.owner}</small></div>)}{link("Automations","control")}</section>
  <section style={{gridColumn:"1 / -1"}}><small>WORKLOAD / ACTIVE ASSIGNMENTS</small>{["Codex","Cowork","Alyssa","Dr. Bright"].map(n=><span key={n} style={{marginRight:22}}>{n} · {s.open.filter(t=>suggest(t,s.owner(t))===n).length} assigned or proposed</span>)}{s.open.filter(t=>s.owner(t)==="Unassigned").map(t=><p key={t.id}>{t.title} → Suggested: {suggest(t,"Unassigned")}</p>)}{link("Review handoffs","analytics")}</section>
  <section><small>05 / DELIVERY</small><h2>Engineering</h2>
