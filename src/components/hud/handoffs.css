@@ -1,0 +1,60 @@
+.relay {
+  margin-top: 18px;
+  overflow-wrap: anywhere;
+}
+.relay h2,
+.relay b {
+  color: var(--cyan);
+}
+.relay p {
+  color: var(--body);
+  margin: 6px 0;
+}
+.relay [role="status"],
+.relay [role="alert"] {
+  color: var(--gold);
+}
+.relay nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.relay button,
+.relay select,
+.relay input,
+.relay textarea {
+  background: #0b1b29;
+  border: 1px solid #345369;
+  border-radius: 6px;
+  color: var(--bright);
+  padding: 9px;
+  max-width: 100%;
+}
+.relay button,
+.relay summary {
+  cursor: pointer;
+}
+.relay button[aria-pressed="true"],
+.relay button:hover {
+  color: var(--cyan);
+  border-color: var(--cyan);
+}
+.relay button:disabled {
+  opacity: 0.4;
+}
+.relay details {
+  border-bottom: 1px solid #21405a;
+  padding: 12px 0;
+}
+.relay summary {
+  color: var(--arc);
+}
+.relay form {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+}
+.relay :focus-visible {
+  outline: 2px solid var(--cyan);
+}

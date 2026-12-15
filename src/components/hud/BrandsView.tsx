@@ -1,5 +1,6 @@
 "use client";
 
+import {reportedMoney} from "./derive";
 import type { useHud } from "./data";
 import { C, F } from "./theme";
 
@@ -9,14 +10,12 @@ export default function BrandsView({ hud }: { hud: ReturnType<typeof useHud> }) 
   const cpo = hud.metrics?.cost_per_outcome ?? [];
 
   const metricCards = (b: (typeof engines)[number]) => {
-    const rev = Number(b.revenue_wtd ?? 0);
-    const spend = Number(b.spend_wtd ?? 0);
     const extras = Object.entries(b.metrics ?? {})
       .filter(([k, v]) => k !== "outcome_label" && (typeof v === "number" || typeof v === "string"))
       .slice(0, 2);
     const cards: { label: string; value: string; color: string }[] = [
-      { label: "REVENUE WTD", value: `$${rev.toLocaleString()}`, color: C.gold },
-      { label: "SPEND WTD", value: `$${spend.toLocaleString()}`, color: C.body },
+      { label: "REVENUE WTD", value: reportedMoney(b.revenue_wtd), color: C.gold },
+      { label: "SPEND WTD", value: reportedMoney(b.spend_wtd), color: C.body },
       ...extras.map(([k, v]) => ({
         label: k.replace(/_/g, " ").toUpperCase(),
         value: String(v),
@@ -30,7 +29,7 @@ export default function BrandsView({ hud }: { hud: ReturnType<typeof useHud> }) 
   return (
     <div style={{ position: "relative", zIndex: 5, padding: "14px 16px", height: "calc(100vh - 92px)", overflowY: "auto", animation: "fadeUp .4s ease-out both" }}>
       <div style={{ fontFamily: F.rajdhani, fontWeight: 700, fontSize: 11, letterSpacing: ".24em", color: C.gold, marginBottom: 10 }}>
-        FOCUS ENGINES · FULL TELEMETRY
+        WEEKLY BRAND COUNTERS · UNCONFIRMED ZEROS HIDDEN
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 18 }}>
         {engines.map((b) => {

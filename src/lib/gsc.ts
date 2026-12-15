@@ -33,13 +33,13 @@ function b64url(input: Buffer | string): string {
   return Buffer.from(input).toString("base64url");
 }
 
-export async function getAccessToken(fetchImpl: typeof fetch = fetch, now = new Date()): Promise<string> {
+export async function getAccessToken(fetchImpl: typeof fetch = fetch, now = new Date(), scope: "webmasters.readonly"|"analytics.readonly"="webmasters.readonly"): Promise<string> {
   const iat = Math.floor(now.getTime() / 1000);
   const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
   const claims = b64url(
     JSON.stringify({
       iss: env.gscClientEmail,
-      scope: "https://www.googleapis.com/auth/webmasters.readonly",
+      scope: "https://www.googleapis.com/auth/"+scope,
       aud: TOKEN_URL,
       iat,
       exp: iat + 3600,

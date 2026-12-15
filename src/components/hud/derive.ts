@@ -1,7 +1,7 @@
 import type { AgentRow, BrandRow, HeartbeatEventRow } from "@/types/db";
 import type { DecisionJoined, MemoryData, TaskWithRels } from "./data";
 import type { MetricsSummary } from "@/lib/metrics";
-import { AGENT_STATUS, C, agentGlyph, ageColor, heatCells, type StatusStyle } from "./theme";
+import { AGENT_STATUS, C, agentGlyph, ageColor, type StatusStyle } from "./theme";
 
 /** Raw rows → the exact shapes the HUD panels render. */
 
@@ -87,7 +87,7 @@ export function deriveDecisions(decisions: DecisionJoined[], agents: AgentRow[])
 }
 
 export function tickerText(events: HeartbeatEventRow[]): string {
-  if (events.length === 0) return "HEARTBEAT ONLINE — waiting for first events   ◇   ";
+  if (events.length === 0) return "No heartbeat events received   ◇   ";
   return `${events
     .slice(0, 14)
     .map((e) => `${e.source}: ${e.message}`)
@@ -100,31 +100,9 @@ export function eventColor(e: HeartbeatEventRow): string {
   return C.cyan;
 }
 
-export interface PodVM {
-  name: string;
-  color: string;
-  ring: string;
-  spark: string[];
-}
-
-function nameSeed(name: string): number {
-  return [...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 23;
-}
-
-export function derivePods(brands: BrandRow[]): PodVM[] {
-  return brands.slice(0, 5).map((b) => {
-    const rev = Number(b.revenue_wtd ?? 0);
-    const spend = Number(b.spend_wtd ?? 0);
-    const health =
-      b.tier === "engine" ? (rev > spend && rev > 0 ? 92 : rev > 0 ? 74 : 61) : 60 + nameSeed(b.name);
-    const color = health >= 80 ? C.green : health >= 65 ? C.arc : C.gold;
-    return {
-      name: b.name.toUpperCase().replace("BRIGHT FAMILY ", "").slice(0, 13),
-      color,
-      ring: `conic-gradient(${color} 0 ${health}%, rgba(255,255,255,.1) ${health}% 100%)`,
-      spark: heatCells(nameSeed(b.name) + 20, 8, 1).map((v) => `${Math.round(3 + v * 7)}px`),
-    };
-  });
+export function reportedMoney(value:number|null|undefined){
+  // Legacy brand counters default to zero. No provenance exists for those zeros.
+  return value!=null&&Number(value)!==0?"$"+Number(value).toLocaleString():"—";
 }
 
 export interface EngineVM {
@@ -142,9 +120,9 @@ export function deriveEngines(brands: BrandRow[]): EngineVM[] {
       const spend = Number(b.spend_wtd ?? 0);
       return {
         name: b.name.toUpperCase(),
-        in: `$${rev.toLocaleString()}`,
-        out: `$${spend.toLocaleString()}`,
-        pct: `${rev > 0 ? Math.min(99, Math.round(((rev - spend) / rev) * 100)) : 0}%`,
+        in: reportedMoney(b.revenue_wtd),
+        out: reportedMoney(b.spend_wtd),
+        pct: `${rev > 0 && spend > 0 ? Math.max(0, Math.min(100, Math.round(((rev - spend) / rev) * 100))) : 0}%`,
       };
     });
 }

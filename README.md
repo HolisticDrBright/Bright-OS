@@ -1,30 +1,23 @@
 # BRIGHT OS
 
-Jarvis-style mission control for a one-person, multi-brand business run by AI
-agents with human approval. Iron Man HUD (Next.js 15 + Tailwind) over Supabase
-(Postgres + Realtime + Storage + Auth), with a Claude-powered command brain,
-a Telegram approval surface, a 30-minute heartbeat, an Obsidian two-way
-bridge, and a self-hosted Hermes agent as the memory/research lane.
+The current team consists of Dr. Bright, Alyssa, Codex and Cowork. Dr. Bright owns approvals. The dashboard connects Supabase, the local Obsidian watcher and operator-reviewed business totals.
+
+- [Operations and shared monthly reporting](docs/OPERATIONS.md) covers setup, data boundaries, snapshots and rollback.
+- [Handoffs and reporting](docs/RELAY.md) explains acknowledgment and verification.
+
+Legacy examples below refer to earlier integrations. No OpenClaw or Hermes process is required for these workflows.
 
 ```
 bright-os/
-  src/app              HUD (6 tabs) + API routes (/api/*)
+  src/app              HUD + API routes (/api/*)
   src/lib              auth, guardrails, transitions, brain, integrations
   src/workers          heartbeat · daily briefing · weekly closeout · backups
   src/watcher          Obsidian vault ⇄ tasks two-way sync
   supabase/migrations  schema + RLS + realtime (applied via Supabase CLI/MCP)
   scripts              seed · import-mcv2 · set-telegram-webhook
-  docs                 OPENCLAW_SKILL.md · HERMES.md · SMOKE_TEST.md
+  docs                 OPERATIONS.md · RELAY.md · SMOKE_TEST.md
   HEARTBEAT.md         the checkbox list the heartbeat worker executes
 ```
-
-## The loop it runs
-
-Agents work autonomously → anything needing judgment lands in the **Decision
-Queue** → you approve/reject/discuss in seconds (HUD, phone view, or Telegram
-buttons) → OpenClaw executes → CODEX verifies claims (every claim needs a
-`source_url`) → the heartbeat re-verifies the live publish → the board note in
-your vault updates. Goal state: **ALL CLEAR — NOTHING NEEDS YOU**.
 
 ### Non-negotiable guardrails (enforced in code + DB triggers)
 

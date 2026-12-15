@@ -191,7 +191,7 @@ async function assignAgent(input: ToolInput, ctx: ToolContext) {
   const q = String(input.task_query ?? "");
   const { data: tasks } = await ctx.db
     .from("tasks")
-    .select("id,title,status")
+    .select("id,title,status,frontmatter,obsidian_path")
     .ilike("title", `%${q}%`)
     .limit(5);
   if (!tasks || tasks.length === 0) return { result: `error: no task matches "${q}"`, detail: "error" };
@@ -202,6 +202,8 @@ async function assignAgent(input: ToolInput, ctx: ToolContext) {
     };
   }
   const task = tasks[0];
+  if(task.frontmatter?.relay_to||task.obsidian_path?.startsWith("Tasks/Relay-report-"))
+    return {result:"Use a linked handoff to delegate relay work.",detail:"handoff required"};
   const patch: Record<string, unknown> = { agent_id: agentId };
   if (task.status === "backlog") patch.status = "assigned";
   const { error } = await ctx.db.from("tasks").update(patch).eq("id", task.id);

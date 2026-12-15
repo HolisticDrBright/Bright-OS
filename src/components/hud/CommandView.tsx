@@ -30,7 +30,7 @@ function stripForSpeech(raw: string): string {
 export default function CommandView(ctx: ViewCtx) {
   const { hud, fleet, decisions, pendingCount, sound, showStamp, setSelAgent, goTab } = ctx;
   const [chat, setChat] = useState<ChatMsg[]>([
-    { who: "os", text: "BRIGHT OS online. /brief for the rundown · /research <topic> queues Cowork · plain text routes to the reactor brain.", id: 0 },
+    { who: "os", text: "/brief for the rundown · /research <topic> queues Cowork · plain text can use metered API credits.", id: 0 },
   ]);
   const [cmdInput, setCmdInput] = useState("");
   const [thinking, setThinking] = useState(false);
@@ -642,7 +642,7 @@ export default function CommandView(ctx: ViewCtx) {
             NEURAL VAULT · <span style={{ color: C.arc }}>{memCount.toLocaleString()} MEMORIES</span> · <span style={{ color: C.cyan }}>{links.toLocaleString()} LINKS</span>
           </div>
           <div style={{ position: "absolute", top: 10, right: 14, zIndex: 3, fontFamily: F.mono, fontSize: 9.5, color: C.dim, pointerEvents: "none" }}>
-            DAILY CAP <span style={{ color: capUsedPct > 80 ? C.red : C.green }}>{capUsedPct}%</span>
+            DAILY CAP <span style={{ color: capUsedPct > 80 ? C.red : C.green }}>{hud.metrics?.measured_today?capUsedPct+"%":"—"}</span>
           </div>
           {clusters.map((co) => (
             <div key={co.name} style={{ position: "absolute", width: 148, left: co.side === "l" ? "2.5%" : "auto", right: co.side === "r" ? "2.5%" : "auto", top: `${co.fy * 100}%`, zIndex: 3, pointerEvents: "none", background: "rgba(8,16,28,.78)", backdropFilter: "blur(10px)", border: `1px solid rgba(${co.rgb},.45)`, borderRadius: 6, padding: "7px 10px", boxShadow: `0 0 14px rgba(${co.rgb},.18)` }}>

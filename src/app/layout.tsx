@@ -1,27 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Orbitron, Rajdhani, Inter, JetBrains_Mono } from "next/font/google";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/orbitron";
+import "@fontsource/rajdhani/latin-500.css";
+import "@fontsource/rajdhani/latin-600.css";
+import "@fontsource/rajdhani/latin-700.css";
 import "./globals.css";
-
-const orbitron = Orbitron({
-  subsets: ["latin"],
-  weight: ["500", "700", "900"],
-  variable: "--font-orbitron",
-});
-const rajdhani = Rajdhani({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-rajdhani",
-});
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-inter",
-});
-const jbmono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "600"],
-  variable: "--font-jbmono",
-});
 
 export const metadata: Metadata = {
   title: "BRIGHT OS",
@@ -36,7 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body
-        className={`${orbitron.variable} ${rajdhani.variable} ${inter.variable} ${jbmono.variable} f-inter`}
+        className="f-inter"
         style={{ fontSize: 13 }}
       >
         {children}

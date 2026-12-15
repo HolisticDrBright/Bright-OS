@@ -1,3 +1,4 @@
+import {watchAggregates} from "./aggregates";
 import {watchInstantly} from "./instantly";
 import { watchReports } from "./cowork";
 import "dotenv/config";
@@ -6,7 +7,7 @@ import path from "node:path";
 import chokidar from "chokidar";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { env } from "@/lib/env";
-import { renderNoteWriteback, syncNoteToDb } from "./sync";
+import { markSynced,renderNoteWriteback, syncNoteToDb } from "./sync";
 import { syncBoardNote } from "@/workers/board-sync";
 import type { TaskRow } from "@/types/db";
 
@@ -55,7 +56,9 @@ async function writeTaskFile(task: TaskRow): Promise<void> {
   await fs.mkdir(path.dirname(full), { recursive: true });
   if (existing !== null && await fs.readFile(full,"utf8") !== existing)
     throw new Error("Concurrent vault edit, skipping write");
-  await fs.writeFile(full, renderNoteWriteback(existing, task, { agentName, brandName }), {encoding:"utf8",flag:existing === null ? "wx" : "w"});
+  const rendered=renderNoteWriteback(existing,task,{agentName,brandName});
+  await fs.writeFile(full, rendered, {encoding:"utf8",flag:existing === null ? "wx" : "w"});
+  if(await fs.readFile(full,"utf8")!==rendered)throw Error("Vault readback mismatch");
 }
 
 async function handleFile(fullPath: string): Promise<void> {
@@ -81,12 +84,7 @@ async function handleFile(fullPath: string): Promise<void> {
         const { data: task } = await db.from("tasks").select("*").eq("id", outcome.taskId).maybeSingle();
         if (task) {
           await writeTaskFile(task as TaskRow);
-          await db
-            .from("tasks")
-            .update({
-              frontmatter: { ...(task as TaskRow).frontmatter, brightos_synced_at: new Date().toISOString() },
-            })
-            .eq("id", task.id);
+          await markSynced(db,task as TaskRow);
           console.log(`[watcher] db → note: ${relPath}`);
         }
         break;
@@ -124,19 +122,17 @@ let lastSweep = new Date(Date.now() - 5 * 60_000).toISOString();
 async function sweepDbChanges(): Promise<void> {
   const since = lastSweep;
   lastSweep = new Date().toISOString();
-  const { data: tasks } = await db
+  const { data: tasks,error } = await db
     .from("tasks")
     .select("*")
     .or(`updated_at.gte.${since},and(obsidian_path.like.Tasks/Relay-*.md,frontmatter->>brightos_synced_at.is.null)`)
     .not("obsidian_path", "is", null);
+  if(error){lastSweep=since;console.error("[watcher] retrying failed sweep");return}
   for (const task of (tasks ?? []) as TaskRow[]) {
     const syncedAt = new Date(String(task.frontmatter?.brightos_synced_at ?? 0)).getTime() || 0;
     if (new Date(task.updated_at).getTime() <= syncedAt + 3000) continue; // already synced
-    try { await writeTaskFile(task); } catch (error) { console.error("Vault write failed",task.id,error); continue; }
-    await db
-      .from("tasks")
-      .update({ frontmatter: { ...task.frontmatter, brightos_synced_at: new Date().toISOString() } })
-      .eq("id", task.id);
+    try { await writeTaskFile(task);await markSynced(db,task); }
+    catch (error) { lastSweep=since;console.error("Vault write failed",task.id,error); continue; }
     console.log(`[watcher] db → note (sweep): ${task.obsidian_path}`);
   }
   await syncBoardNote(db).catch((e) => console.error("[watcher] board sync failed:", e));
@@ -152,6 +148,7 @@ async function main() {
 
   watchInstantly(db);
   watchReports(db, env.obsidianVaultPath);
+  if(process.env.BRIGHT_AGGREGATE_IMPORT==="true")watchAggregates(db,env.obsidianVaultPath);
   const watcher = chokidar.watch(vaultTasksDir(), {
     ignoreInitial: false,
     usePolling: true, // OneDrive/network mounts don't deliver inotify reliably
