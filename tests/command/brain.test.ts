@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-vi.mock("@anthropic-ai/sdk", () => import("../helpers/anthropic-mock"));
+vi.mock("@/lib/claude/openai", () => import("../helpers/anthropic-mock"));
 vi.mock("@/lib/supabase/admin", () => import("../helpers/admin-mock"));
 vi.mock("@/lib/auth", () => import("../helpers/auth-mock"));
 
@@ -128,8 +128,8 @@ describe("runCommandBrain", () => {
       via: "web",
     });
 
-    expect(anthropicState.requests[0].model).toBe("claude-haiku-4-5");
-    expect(anthropicState.requests[1].model).toBe("claude-sonnet-5");
+    expect(anthropicState.requests[0].model).toBe("gpt-4.1-mini");
+    expect(anthropicState.requests[1].model).toBe("gpt-4.1-mini");
     // Two-block cached system prompt: static block (rules + brain files) carries
     // the cache breakpoint; the dynamic block ends with the personality checkpoint.
     const system = systemOf(anthropicState.requests[1]);
@@ -144,7 +144,7 @@ describe("runCommandBrain", () => {
     expect(out.actions.map((a) => a.tool)).toContain("create_task");
     expect(out.reply).toContain("Created");
     expect(out.cost_usd).toBeGreaterThan(0);
-    expect(loggedSession!.model).toBe("claude-sonnet-5");
+    expect(loggedSession!.model).toBe("gpt-4.1-mini");
     expect(Number(loggedSession!.cost_usd)).toBe(out.cost_usd);
   });
 
