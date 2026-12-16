@@ -4,6 +4,8 @@ import type {ViewCtx} from "./BrightOS";
 import {profiles,getProfile,funnels,media,lifecycle,integrations,team} from "@/lib/marketing/portfolio";
 import {starter,creatorStates,type Campaign,type Creator,type Measurement,type Referral,type Entry,type Payload} from "@/lib/marketing/model";
 import {calculations,commission,taggedLink,referralLink,pacificToday} from "@/lib/marketing/math";
+import {state,labels,feeds,sources,type SalesDashboard} from "@/lib/sales/model";
+import {approvedLanding,nextStep} from "@/lib/marketing/readiness";
 import "./marketing.css";
 const tabs=["Campaigns","Creators & affiliates","Portfolio","Connections","Team"] as const;
 const dollars=(n:number|null|undefined)=>n==null?"—":(n/100).toLocaleString("en-US",{style:"currency",currency:"USD"});
@@ -41,10 +43,10 @@ export default function MarketingStudio(ctx:ViewCtx){
  {page==="Campaigns"?<button onClick={()=>{const p=starter(scope);if(p)void save(keyFor(p),0,p)}}>New campaign draft</button>:<><Field name="New public creator / partner"><input value={newName} maxLength={120} onChange={e=>name(e.target.value)}/></Field><button disabled={!newName.trim()} onClick={async()=>{const p:Creator={kind:"creator",scope,name:newName,source:"",code:scope+"-"+crypto.randomUUID().slice(0,12),stage:"candidate",rateBps:scope==="petwell"?2500:null,termMonths:scope==="petwell"?12:null,basis:scope==="petwell"?"first_year_net_subscription":"unconfirmed",termsApproved:false,notes:""};if(await save(keyFor(p),0,p))name("")}}>Add candidate</button></>}
  </div>
  {page==="Campaigns"&&entry?.payload.kind==="campaign"&&<><CampaignEditor key={entry.record_key+":"+entry.revision} entry={entry} initial={entry.payload} save={save}/><section><h2>Conversion path</h2><FunnelView labels={funnels[profile.vertical]} reading={currentMeasurement?.payload.kind==="measurement"?currentMeasurement.payload:null}/><p>Channels: {profile.channels.join(" · ")}</p><p>Lifecycle: {lifecycle(profile.vertical).join(" → ")}</p><button onClick={()=>ctx.goTab("pipeline")}>Review opportunities & experiments</button></section><Field name="Reporting month (Pacific)"><input type="month" value={month} onChange={e=>e.target.value&&setMonth(e.target.value)}/></Field><MeasureEditor key={entry.record_key+":"+month+":"+currentMeasurement?.revision} target={entry.record_key} scope={scope} month={month} entry={currentMeasurement} save={save}/></>}
- {page==="Creators & affiliates"&&entry?.payload.kind==="creator"&&<><CreatorEditor key={entry.record_key+":"+entry.revision} entry={entry} initial={entry.payload} save={save} landing={profile.landing}/><Field name="Reporting month (Pacific)"><input type="month" value={month} onChange={e=>e.target.value&&setMonth(e.target.value)}/></Field>{entry.payload.termsApproved&&entry.payload.rateBps!==null&&(entry.payload.stage==="active_reported"||currentReferral)?<ReferralEditor key={entry.record_key+":"+month+":"+currentReferral?.revision} target={entry.record_key} scope={scope} month={month} rate={entry.payload.rateBps} entry={currentReferral} save={save}/>:<section>Referral ledger opens once the agreement and active status are confirmed. Proposed rates are not payable terms.</section>}</>}
+ {page==="Creators & affiliates"&&entry?.payload.kind==="creator"&&<><CreatorEditor key={entry.record_key+":"+entry.revision} entry={entry} initial={entry.payload} save={save} landing={approvedLanding(campaigns,scope)}/><Field name="Reporting month (Pacific)"><input type="month" value={month} onChange={e=>e.target.value&&setMonth(e.target.value)}/></Field>{entry.payload.termsApproved&&entry.payload.rateBps!==null&&(entry.payload.stage==="active_reported"||currentReferral)?<ReferralEditor key={entry.record_key+":"+month+":"+currentReferral?.revision} target={entry.record_key} scope={scope} month={month} rate={entry.payload.rateBps} entry={currentReferral} save={save}/>:<section>Referral ledger opens once the agreement and active status are confirmed. Proposed rates are not payable terms.</section>}</>}
  </>}
- {page==="Portfolio"&&<><Field name="Reporting month (Pacific)"><input type="month" value={month} onChange={e=>e.target.value&&setMonth(e.target.value)}/></Field><section><h2>Campaign economics</h2><p>Unknown is not zero. No portfolio totals until overlapping attribution is reconciled. Paid ROAS and CAC require matched cohorts.</p><div className="mk-scroll"><table><thead><tr>{["Campaign","Status","Through","Final conversions","Net revenue","Spend","CAC","ROAS","Contribution"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{campaigns.map(x=>{if(x.payload.kind!=="campaign")return null;const m=rows.find(e=>e.record_key==="measurement:"+x.record_key+":"+month)?.payload;const r=m?.kind==="measurement"?m:null;const c=r?calculations(r):null;return <tr key={x.record_key}><td><button onClick={()=>{setScope(x.payload.scope);select(x.record_key);nav("Campaigns")}}>{x.payload.title}</button></td><td>{x.payload.stage}</td><td>{r?.through??"—"}</td><td>{num(r?.counts[4])}</td><td>{dollars(c?.netCents)}</td><td>{dollars(r?.spendCents)}</td><td>{dollars(c?.cacCents)}</td><td>{c?.roas==null?"—":c.roas.toFixed(2)+"×"}</td><td>{dollars(c?.contributionCents)}</td></tr>})}</tbody></table></div></section></>}
- {page==="Connections"&&<section><h2>Source coverage</h2><p>Connection inventory as of Dec 16, 2026. This is not a live authorization or source-health test. Record the verified source, scope and coverage for each reading.</p>{integrations.map(([name,status])=><div className="mk-line" key={name}><strong>{name}</strong><span>{status}</span></div>)}<button onClick={()=>ctx.goTab("performance")}>Open live performance checks</button></section>}
+ {page==="Portfolio"&&<><Field name="Reporting month (Pacific)"><input type="month" value={month} onChange={e=>e.target.value&&setMonth(e.target.value)}/></Field><section><h2>Campaign economics</h2><p>{campaigns.filter(e=>e.payload.kind==="campaign"&&!e.payload.landing).length} campaigns need a destination. Select a campaign to resolve its next step.</p><p>Unknown is not zero. No portfolio totals until overlapping attribution is reconciled. Paid ROAS and CAC require matched cohorts.</p><div className="mk-scroll"><table><thead><tr>{["Campaign","Status","Next step","Through","Final conversions","Net revenue","Spend","CAC","ROAS","Contribution"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{campaigns.map(x=>{if(x.payload.kind!=="campaign")return null;const m=rows.find(e=>e.record_key==="measurement:"+x.record_key+":"+month)?.payload;const r=m?.kind==="measurement"?m:null;const c=r?calculations(r):null;return <tr key={x.record_key}><td><button onClick={()=>{setScope(x.payload.scope);select(x.record_key);nav("Campaigns")}}>{x.payload.title}</button></td><td>{x.payload.stage}</td><td>{nextStep(x.payload,r)}</td><td>{r?.through??"—"}</td><td>{num(r?.counts[4])}</td><td>{dollars(c?.netCents)}</td><td>{dollars(r?.spendCents)}</td><td>{dollars(c?.cacCents)}</td><td>{c?.roas==null?"—":c.roas.toFixed(2)+"×"}</td><td>{dollars(c?.contributionCents)}</td></tr>})}</tbody></table></div></section></>}
+ {page==="Connections"&&<><SalesCoverage/><section><h2>Source coverage</h2><p>Connection inventory as of Dec 16, 2026. This is not a live authorization or source-health test. Record the verified source, scope and coverage for each reading.</p>{integrations.map(([name,status])=><div className="mk-line" key={name}><strong>{name}</strong><span>{status}</span></div>)}<button onClick={()=>ctx.goTab("performance")}>Open live performance checks</button></section></>}
  {page==="Team"&&<section><h2>Ownership and approval</h2>{team.map(t=><div className="mk-line" key={t.owner}><strong>{t.owner}</strong><span>{t.job}</span></div>)}<p>Draft and report in Bright OS. Human approval is required before external actions. Verify acknowledgment and evidence on the board.</p><button onClick={()=>ctx.goTab("analytics")}>Review handoffs</button></section>}
  </fieldset></>}
  </main>;
@@ -79,4 +81,33 @@ function CreatorEditor({entry,initial,save,landing}:{entry:Entry;initial:Creator
 function ReferralEditor({target,scope,month,rate,entry,save}:{target:string;scope:string;month:string;rate:number;entry?:Entry;save:Save}){
  const [p,set]=useState<Referral>(entry?.payload.kind==="referral"?entry.payload:{kind:"referral",scope,target,month,through:throughDate(month),clicks:null,customers:null,eligibleCents:null,paidCents:null,rateBps:rate,source:""});const c=commission(p.eligibleCents,p.rateBps,p.paidCents);
  return <section><h2>Referral ledger · {p.rateBps/100}% verified terms</h2><div className="mk-grid"><Field name="Through (complete Pacific day)"><input type="date" value={p.through} onChange={e=>set({...p,through:e.target.value})}/></Field><Field name="Dated reconciliation source"><input value={p.source} onChange={e=>set({...p,source:e.target.value})}/></Field>{(["clicks","customers","eligibleCents","paidCents"] as const).map((k,i)=><NumberField key={k} name={["Attributed clicks","Verified customers","Eligible net revenue USD","Confirmed paid USD"][i]} cents={i>1} value={p[k]} onChange={n=>set({...p,[k]:n})}/>)}</div><p>Calculated commission: <strong>{dollars(c.earned)}</strong> · outstanding: <strong>{dollars(c.outstanding)}</strong>. No payment instruction is created.</p><button onClick={()=>void save(keyFor(p),entry?.revision??0,p)}>Save reconciled ledger</button></section>;
+}
+
+function SalesCoverage(){
+ const [data,setData]=useState<SalesDashboard|null>(null);
+ const [failed,setFailed]=useState(false);
+ useEffect(()=>{
+  let active=true;
+  const control=new AbortController();
+  async function read(){
+   try{
+    const res=await fetch("/api/sales",{cache:"no-store",signal:control.signal});
+    if(!res.ok)throw Error();
+    const result:SalesDashboard=await res.json();
+    if(result.storageError||!result.feeds?.campaigns)throw Error();
+    if(active){setData(result);setFailed(false)}
+   }catch{if(active){setData(null);setFailed(true)}}
+  }
+  void read();
+  const timer=setInterval(read,60000);
+  return ()=>{active=false;clearInterval(timer);control.abort()};
+ },[]);
+ if(!data)return <section role="status">{failed?"Sales checks unavailable. Retrying in one minute.":"Checking sales sources…"}</section>;
+ const f=data.feeds.campaigns;
+ return <section><h2>Sales source health</h2>
+ {sources.map(k=><div className="mk-line" key={k}><strong>{feeds[k]}</strong><span>{state(data.feeds[k],k,Date.now())}</span></div>)}
+ {f.value&&f.asOf&&<><h2>Instantly campaign totals</h2><p>Last successful snapshot {new Date(f.asOf).toLocaleString("en-US",{timeZone:"America/Los_Angeles"})} PT. Provider totals include follow-ups. Bookings and wins reflect Instantly status only. No revenue is attributed here.</p>
+ <div className="mk-scroll"><table><thead><tr>{["Campaign","Sent","Replies","Bounces","Meetings","Won"].map(h=><th key={h}>{h}</th>)}</tr></thead>
+ <tbody>{f.value.rows.map(row=><tr key={row.key}><td>{labels[row.key]}</td>{(["sent","replies","bounces","booked","won"] as const).map(k=><td key={k}>{num(row[k])}</td>)}</tr>)}</tbody></table></div></>}
+ </section>;
 }
