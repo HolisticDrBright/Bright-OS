@@ -26,15 +26,9 @@ export const env = {
   get appBaseUrl() {
     return process.env.APP_BASE_URL ?? "http://localhost:3100";
   },
-  get anthropicApiKey() {
-    return required("ANTHROPIC_API_KEY");
-  },
-  get commandModel() {
-    return process.env.COMMAND_MODEL ?? "claude-sonnet-5";
-  },
-  get classifyModel() {
-    return process.env.CLASSIFY_MODEL ?? "claude-haiku-4-5";
-  },
+  // Ignore old Claude model overrides on upgraded installations.
+  get commandModel() { return "gpt-4.1-mini"; },
+  get classifyModel() { return "gpt-4.1-mini"; },
   get dailyCostCapUsd() {
     return Number(process.env.DAILY_COST_CAP_USD ?? "60");
   },
