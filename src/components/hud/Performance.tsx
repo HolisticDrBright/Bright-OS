@@ -41,6 +41,7 @@ import {
 } from "@/lib/performance/insights";
 import { LinkSource, Feedback, Measurements } from "./performance-editors";
 import "./performance.css";
+import { CampaignLinks } from "./CampaignLinks";
 
 const views = ["Scorecards", "Watchdog", "Leads", "Marketing", "Trends", "Team", "Inputs"] as const;
 type Page = (typeof views)[number];
@@ -667,7 +668,7 @@ function Leads({ ctx, data, rows, reload }: Focus) {
     </>
   );
 }
-function Marketing({ rows, unit, month, edit, ctx }: Focus) {
+function Marketing({ rows, unit, month, edit, ctx, data }: Focus) {
   const all = rows.filter((x) => x.business === unit);
   const get = (feed: Feed, k: string) =>
     current(
@@ -706,6 +707,7 @@ function Marketing({ rows, unit, month, edit, ctx }: Focus) {
       <div className="s-metrics">
         <Stat title="SEARCH CTR" value={ratio("search", "clicks", "impressions")} sub="Search Console" />
         <Stat title="INSTAGRAM SAVE RATE" value={ratio("instagram", "saves", "reach")} sub="Saves ÷ reach" />
+        <Stat title="INSTAGRAM SHARE RATE" value={ratio("instagram", "shares", "reach")} sub="Shares ÷ reach" />
         <Stat
           title="NET COLLECTIONS"
           value={net ? cash(net.value) : null}
@@ -713,6 +715,7 @@ function Marketing({ rows, unit, month, edit, ctx }: Focus) {
         />
         <Stat title="AFTER ENTERED COSTS" value={profit} sub="Net collections less costs" />
       </div>
+      <CampaignLinks key={unit} unit={unit} day={data.today} />
       <section className="ex-hero">
         <small>CONVERSION / {units[unit]}</small>
         <h2>From visit to outcome</h2>

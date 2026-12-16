@@ -47,7 +47,7 @@ export const fieldMap = {
     "purchase",
     "directory_click",
   ],
-  instagram: ["reach", "saves", "clicks", "leads", "bookings"],
+  instagram: ["reach", "saves", "shares", "video_views", "followers", "clicks", "leads", "bookings"],
   email: ["sent", "delivered", "clicks", "unsubscribed", "leads", "bookings"],
   ghl: ["leads", "booked", "unassigned", "overdue", "stalled", "wellness_opt_ins", "open", "won", "lost"],
   jane: ["due", "held", "cancelled", "no_shows", "new_patients", "returning", "gross_usd", "refunds_usd"],
@@ -86,6 +86,10 @@ export const fieldMap = {
     "churned",
     "releases",
     "milestones",
+    "store_impressions",
+    "downloads",
+    "trial_starts",
+    "paid_activations",
     "orders",
     "repeat_orders",
   ],
@@ -291,6 +295,7 @@ export const stocks = new Set([
   "offers_due",
   "offers_ready",
   "reach",
+  "followers",
   "retained",
 ]);
 export type Pulse = {
