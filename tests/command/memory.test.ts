@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-vi.mock("@anthropic-ai/sdk", () => import("../helpers/anthropic-mock"));
+vi.mock("@/lib/claude/openai", () => import("../helpers/anthropic-mock"));
 
 import { extractMemories, recallMemories, rememberMemory } from "@/lib/command/brain-memory";
 import { updateWorkingMemory } from "@/lib/command/working-memory";
@@ -133,7 +133,7 @@ describe("extractMemories (the automatic end-of-turn extractor)", () => {
     expect(saved).toBe(2);
     expect(inserted.map((i) => i.kind)).toEqual(["preference", "person"]);
     expect(inserted.every((i) => String(i.source) === "auto:web")).toBe(true);
-    expect(logged!.model).toBe("claude-haiku-4-5");
+    expect(logged!.model).toBe("gpt-4.1-mini");
   });
 
   it("saves nothing when the turn has nothing notable (or output is garbage)", async () => {
@@ -202,6 +202,6 @@ describe("updateWorkingMemory", () => {
 
     expect(upserted!.summary_md).toBe("Merged running summary of the conversation.");
     expect((upserted!.recent as unknown[]).length).toBe(4); // oldest folded away
-    expect(anthropicState.requests[0].model).toBe("claude-haiku-4-5");
+    expect(anthropicState.requests[0].model).toBe("gpt-4.1-mini");
   });
 });
