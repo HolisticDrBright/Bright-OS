@@ -22,3 +22,11 @@ Use one campaign per creative/channel/test; add one month-to-date reading per ca
 
 ## Roles
 Codex verifies infrastructure, tracking, UI and tests. Cowork researches and prepares creative plans, not external messages. Alyssa reviews creator candidates, content calendar, links and aggregate counts. Dr. Bright is the sole approval authority. Four initial assignments were inserted privately on Dec 16 (acknowledgments not verified). Existing schedules keep their delivery and privacy restrictions. No new campaign is activated. No creator contact or payments. 
+
+## December 16 engineering handoff
+
+The Connections tab reads the authenticated Sales dashboard every minute while open. It shows the last successful Instantly totals, source timestamps and health separately from campaign conversion readings. The Portfolio tab flags the next missing step. Creator links require a single approved landing address in the same scope with destination and tracking confirmed.
+
+The database contained 19 draft campaigns, 13 missing destinations and no campaign measurements. All 20 Petwell candidates had a proposed 25% rate and no signed terms recorded. Verify unique destination and final-event receipts before advancing any draft. Keep account-level totals separate from campaign results. Jane and Practice Better were imported through December 14. The automatic GHL and Google readers reported off. Verify location, pipeline and Google property scope in the worker environment. Sales research lacked explicit brand and competitor totals.
+
+The local review reached 253 passing tests out of 256 across runs. Windows denied symlink fixture creation in the sales, performance and workflow tests. Rerun npm ci, npm run typecheck, npm test and npm run build on a runner with registry access and symlink support. Exercise authenticated edit, stale revision, conversion and referral workflows against an isolated test database before release. Keep the branch in review until verified.
