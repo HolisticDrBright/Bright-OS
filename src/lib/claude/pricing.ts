@@ -10,6 +10,7 @@ export interface UsageLike {
 }
 
 const PER_MTOK: Record<string, { input: number; output: number }> = {
+  "gpt-4.1-mini": { input: 0.4, output: 1.6 },
   "claude-sonnet-5": { input: 3, output: 15 },
   "claude-haiku-4-5": { input: 1, output: 5 },
   "claude-opus-4-8": { input: 5, output: 25 },
@@ -27,10 +28,10 @@ export function computeCostUsd(model: string, usage: UsageLike): number {
   const usd =
     (input * rates.input +
       cacheWrite * rates.input * 1.25 +
-      cacheRead * rates.input * 0.1 +
+      cacheRead * rates.input * (model === "gpt-4.1-mini" ? 0.25 : 0.1) +
       output * rates.output) /
     1_000_000;
-  return Math.round(usd * 10_000) / 10_000;
+  return model === "gpt-4.1-mini" ? Number(usd.toFixed(9)) : Math.round(usd * 10_000) / 10_000;
 }
 
 export function sumUsage(a: UsageLike, b: UsageLike): Required<UsageLike> {
