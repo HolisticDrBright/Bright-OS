@@ -9,6 +9,8 @@
     "start": "next start -p 3100",
     "workers": "tsx src/workers/index.ts",
     "watcher": "tsx src/watcher/index.ts",
+    "sales:sync": "tsx scripts/sales-sync.ts",
+    "performance:watch": "tsx scripts/performance.ts",
     "seed": "tsx scripts/seed.ts",
     "voice:check": "tsx scripts/voice-check.ts",
     "hermes:check": "tsx scripts/hermes-check.ts",

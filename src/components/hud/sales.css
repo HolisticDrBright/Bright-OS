@@ -1,0 +1,170 @@
+.sales .s-nav {
+  margin: 0 0 18px;
+  gap: 6px;
+}
+.sales .s-nav button {
+  min-height: 44px;
+}
+.sales .s-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.sales .s-metric {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  background: linear-gradient(145deg, #102b42, #09182a);
+  padding: 17px;
+  border-color: #26516e;
+  border-radius: 12px;
+}
+.sales .s-metric b {
+  font:
+    700 36px/1.1 var(--font-rajdhani),
+    sans-serif;
+  color: #f6fcff;
+}
+.sales .s-metric small {
+  color: #8beaff;
+  letter-spacing: 0.07em;
+}
+.sales .s-metric span {
+  color: #b2cede;
+  font-weight: 400;
+}
+.sales .s-attention {
+  display: block;
+  width: 100%;
+  background: #2c251e;
+  border: 1px solid #805c34;
+  color: #ffd69c;
+  margin: 12px 0 16px;
+  line-height: 1.6;
+}
+.sales .s-line,
+.sales .s-health {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid #203b52;
+  padding: 11px 0;
+  color: #b9d1e2;
+}
+.sales .s-line b {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: #f2faff;
+}
+.sales .s-health {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr 1fr;
+  font-variant-numeric: tabular-nums;
+}
+.sales .s-health small {
+  margin-top: 3px;
+}
+.sales .s-ok {
+  color: #72e6c3;
+}
+.sales .s-stamp {
+  font-size: 12px;
+  color: #a8c7da;
+}
+.sales .s-bar {
+  margin: 12px 0;
+}
+.sales .s-bar .s-line {
+  padding: 10px 0 0;
+}
+.sales .s-bar progress {
+  display: block;
+  height: 7px;
+  width: 100%;
+  border: none;
+  border-radius: 4px;
+  background: #193246;
+  accent-color: #68e7ff;
+  margin: 9px 0;
+  overflow: hidden;
+}
+.sales progress::-webkit-progress-bar {
+  background: #193246;
+}
+.sales progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #20a2d0, #71e6ff);
+}
+.sales a {
+  color: #82e9ff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.sales .s-table {
+  overflow: auto;
+  max-width: 100%;
+}
+.sales .s-table table {
+  min-width: 900px;
+  font-variant-numeric: tabular-nums;
+}
+.sales .s-table th,
+.sales .s-table td {
+  padding: 10px 6px;
+}
+.sales .s-table th:first-child {
+  position: sticky;
+  left: 0;
+  background: #0a1727;
+}
+.sales .s-table thead {
+  color: #99c6de;
+  font-size: 12px;
+}
+@media (max-width: 840px) {
+  .sales .s-metrics,
+  .sales .s-health {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sales .s-metric {
+    padding: 12px;
+  }
+  .sales .s-nav button {
+    padding: 7px 10px;
+  }
+  .sales .s-metrics {
+    gap: 8px;
+  }
+}
+@media (max-width: 480px) {
+  .sales .s-line {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .sales .s-line b {
+    text-align: left;
+  }
+  .sales .s-table th:first-child {
+    max-width: 134px;
+  }
+  .sales .s-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sales .s-nav button {
+    font-size: 13px;
+    text-align: center;
+  }
+  .sales .s-nav button:last-child {
+    grid-column: span 2;
+  }
+  .sales .s-metric small {
+    font-size: 10px;
+    letter-spacing: 0.02em;
+  }
+  .sales .s-metric {
+    overflow-wrap: anywhere;
+  }
+}

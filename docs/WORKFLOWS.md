@@ -20,7 +20,7 @@
 
 A signed-in operator can search synchronized task and report records, completed decisions, run receipts, plan summaries, board meetings and recorded outcomes. Coverage limits are shown in Knowledge. Results use plain text and copyable source references. Review the source before acting. No external link or command is executed by indexing.
 
-Local file coverage requires the server's existing `OBSIDIAN_VAULT_PATH` to point to Work or its parent. Knowledge reads the latest 25 date-prefixed Markdown files up to 64 KiB per folder from `BrightOS/Executive Briefings` and `BrightOS/Competitive Intelligence`. Links, subfolders and unsupported files are skipped. Pipeline checks only nonempty file timestamps for `Sales.md`, `Sales.html` and `Ranking.csv` under `BrightOS/Outreach`. No contact export is read. A timestamp does not establish that research was performed. No other vault folder is crawled.
+Local file coverage requires the server's existing `OBSIDIAN_VAULT_PATH` to point to Work or its parent. Knowledge reads the latest 25 date-prefixed Markdown files up to 64 KiB per folder from `BrightOS/Executive Briefings` and `BrightOS/Competitive Intelligence`. Links, subfolders and unsupported files are skipped. Pipeline checks only nonempty file timestamps for `Sales.md`, `Sales.html` and `Ranking.csv` under `BrightOS/Outreach`. That file index reads no contact export. A timestamp alone cannot establish that research was performed. The separate [Sales collector](SALES.md) reduces fixed local research and deal files to anonymous totals and checks source coverage.
 
 ## Release checklist
 

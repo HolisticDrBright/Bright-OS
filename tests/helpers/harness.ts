@@ -78,6 +78,9 @@ export function createMockDb(
     }
     b.order = (column: string, opts?: { ascending?: boolean }) =>
       chain(() => (op.modifiers.order = { column, ...opts }));
+    b.not = (column: string, operator: string, value: unknown) =>
+      chain(() => op.filters.push({ op: "not." + operator, column, value }));
+    b.range = (start: number, end: number) => chain(() => op.filters.push({ op: "range", value: [start,end] }));
     b.limit = (n: number) => chain(() => (op.modifiers.limit = n));
     b.single = () => chain(() => (op.modifiers.single = true));
     b.maybeSingle = () => chain(() => (op.modifiers.maybeSingle = true));

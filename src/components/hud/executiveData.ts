@@ -26,7 +26,8 @@ export type Snapshot = {
   limited: boolean;
 };
 export const subscription = (300 * 12) / 52;
-export function summarize(d: Snapshot) {
+export type Recommendation = {title:string;reason:string;target:"performance"|"sales"|"pipeline";rank:number};
+export function summarize(d: Snapshot, extra: Recommendation[] = []) {
   const now = Date.parse(d.now);
   const owner = (t: Work) =>
     d.people.find((p) => p.id === t.agent_id)?.name || String(t.frontmatter?.relay_to || "Unassigned");
@@ -41,7 +42,7 @@ export function summarize(d: Snapshot) {
   const items: {
     title: string;
     reason: string;
-    target: "command" | "control" | "board" | "analytics";
+    target: "command" | "control" | "board" | "analytics" | Recommendation["target"];
     rank: number;
   }[] = [];
   for (const a of d.decisions)
@@ -88,7 +89,7 @@ export function summarize(d: Snapshot) {
   const opportunities = open.filter(
     (t) => t.frontmatter?.opportunity === true || t.frontmatter?.category === "opportunity",
   );
-  const priorities = items.sort((a, b) => a.rank - b.rank).slice(0, 3);
+  const priorities = [...extra,...items].sort((a, b) => a.rank - b.rank).slice(0, 5);
   return {
     owner,
     open,

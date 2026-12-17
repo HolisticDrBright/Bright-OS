@@ -140,3 +140,7 @@ updates in Obsidian.
 · `/api/heartbeat` (HMAC) · `/api/metrics/summary` · `/api/memory` +
 `/api/memory/promote` · `/api/brands` · `/api/command` (the reactor brain) ·
 `/api/telegram/webhook`.
+
+## Sales coverage
+
+Open **Sales** to review campaign performance, Sellbird research, deal outcomes, domain status and missing sources. See [setup and verification](docs/SALES.md) for the separate aggregate collector.

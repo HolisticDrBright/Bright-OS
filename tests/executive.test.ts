@@ -8,8 +8,8 @@ it("excludes archived work and reports from VA assignments",()=>{
  expect(s.va.map(t=>t.id)).toEqual(["a"]);
 });
 it("ranks failures first, deduplicates approvals and caps priorities",()=>{
- const s=summarize({...base,decisions:[{title:"sign",task_id:"a",created_at:base.now}],tasks:[task("a"),task("b"),task("c","failed"),{...task("d"),due_at:"2026-12-01"}]});
- expect(s.priorities.map(p=>p.title)).toEqual(["c","sign","d"]);
+ const s=summarize({...base,decisions:[{title:"sign",task_id:"a",created_at:base.now}],tasks:[task("a"),task("b"),task("e"),task("f"),task("c","failed"),{...task("d"),due_at:"2026-12-01"}]});
+ expect(s.priorities.map(p=>p.title)).toEqual(["c","sign","d","b","e"]);
 });
 it("assigns by database owner before relay labels",()=>{
  const s=summarize({...base,people:[{id:"1",name:"CODEX"}],tasks:[{...task("x"),agent_id:"1"}]});
