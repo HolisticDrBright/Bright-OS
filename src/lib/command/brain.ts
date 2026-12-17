@@ -16,7 +16,7 @@ export { __resetAnthropicClient } from "@/lib/claude/client";
 /**
  * THE REACTOR BRAIN — natural language → actions.
  *
- * claude-haiku-4-5 does the cheap intent classification; claude-sonnet-5
+ * gpt-4.1-mini does the cheap intent classification; gpt-4.1-mini
  * runs the tool-use loop (create_task, decide, query_metrics, search_memory,
  * remember, assign_agent, brief). Guardrails live in code:
  *  - cost circuit breaker refuses commands over the daily cap
@@ -132,7 +132,7 @@ export async function __drainBrainTasks() {
 
 export type Intent = "research" | "brief" | "chat" | "bye" | "act";
 
-/** Cheap classification lane (claude-haiku-4-5). */
+/** Cheap classification lane (gpt-4.1-mini). */
 export async function classifyIntent(text: string): Promise<{ intent: Intent; usage: UsageLike }> {
   const response = await client().messages.create({
     model: env.classifyModel,
@@ -196,26 +196,26 @@ export async function runCommandBrain(text: string, ctx: CommandContext): Promis
   const slashResearch = /^\/research\s+(.+)/i.exec(trimmed);
 
   let usage: UsageLike = {};
-  let haikuCost = 0;
+  let classificationCost = 0;
   let intent: Intent = "act";
   let researchQuery: string | null = slashResearch?.[1]?.trim() ?? null;
 
   if (!researchQuery && !trimmed.startsWith("/")) {
     const c = await classifyIntent(trimmed);
     intent = c.intent;
-    haikuCost = computeCostUsd(env.classifyModel, c.usage);
+    classificationCost = computeCostUsd(env.classifyModel, c.usage);
     usage = sumUsage(usage, c.usage);
     if (intent === "research") researchQuery = trimmed;
   }
 
   if (researchQuery) {
-    const result = await queueResearch(ctx, researchQuery, haikuCost);
-    await logSession(ctx, env.classifyModel, usage, haikuCost, (Date.now() - started) / 1000);
+    const result = await queueResearch(ctx, researchQuery, classificationCost);
+    await logSession(ctx, env.classifyModel, usage, classificationCost, (Date.now() - started) / 1000);
     return result;
   }
 
   const dynamicContext = await loadDynamicContext(ctx);
-  // CHAT/BYE LANE → one tool-less claude-sonnet-5 call (fast conversational reply).
+  // CHAT/BYE LANE → one tool-less gpt-4.1-mini call (fast conversational reply).
   if (intent === "chat" || intent === "bye") {
     const response = await client().messages.create({
       model: env.commandModel,
@@ -229,13 +229,13 @@ export async function runCommandBrain(text: string, ctx: CommandContext): Promis
       .map((b) => b.text)
       .join("\n")
       .trim();
-    const costUsd = haikuCost + computeCostUsd(env.commandModel, usage);
+    const costUsd = computeCostUsd(env.commandModel, usage);
     await logSession(ctx, env.commandModel, usage, costUsd, (Date.now() - started) / 1000);
     afterTurn(ctx, trimmed, reply);
     return { reply: reply || "…", actions: [], cost_usd: costUsd };
   }
 
-  // ACT LANE → claude-sonnet-5 tool-use loop.
+  // ACT LANE → gpt-4.1-mini tool-use loop.
   const systemBlocks = await buildSystemBlocks("act", dynamicContext);
   const actions: CommandResult["actions"] = [];
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: trimmed }];
@@ -274,7 +274,7 @@ export async function runCommandBrain(text: string, ctx: CommandContext): Promis
     messages.push({ role: "user", content: results });
   }
 
-  const costUsd = haikuCost + computeCostUsd(model, usage);
+  const costUsd = computeCostUsd(model, usage);
   await logSession(ctx, model, usage, costUsd, (Date.now() - started) / 1000);
   await recordActLane(ctx, trimmed, actions, reply, costUsd);
   afterTurn(ctx, trimmed, reply);
@@ -366,7 +366,7 @@ export async function runCommandBrainStream(
   const slashResearch = /^\/research\s+(.+)/i.exec(trimmed);
 
   let usage: UsageLike = {};
-  let haikuCost = 0;
+  let classificationCost = 0;
   let intent: Intent = "act";
   let researchQuery: string | null = slashResearch?.[1]?.trim() ?? null;
 
@@ -375,15 +375,15 @@ export async function runCommandBrainStream(
     const c = await classifyIntent(trimmed);
     classifyMs = Date.now() - started;
     intent = c.intent;
-    haikuCost = computeCostUsd(env.classifyModel, c.usage);
+    classificationCost = computeCostUsd(env.classifyModel, c.usage);
     usage = sumUsage(usage, c.usage);
     if (intent === "research") researchQuery = trimmed;
   }
   emit({ type: "status", text: laneStatus(intent, researchQuery), lane: researchQuery ? "research" : intent });
 
   if (researchQuery) {
-    const result = await queueResearch(ctx, researchQuery, haikuCost);
-    await logSession(ctx, env.classifyModel, usage, haikuCost, (Date.now() - started) / 1000);
+    const result = await queueResearch(ctx, researchQuery, classificationCost);
+    await logSession(ctx, env.classifyModel, usage, classificationCost, (Date.now() - started) / 1000);
     return finish(result);
   }
 
@@ -407,13 +407,13 @@ export async function runCommandBrainStream(
     }
     const final = await stream.finalMessage();
     usage = sumUsage(usage, final.usage);
-    const costUsd = haikuCost + computeCostUsd(env.commandModel, usage);
+    const costUsd = computeCostUsd(env.commandModel, usage);
     await logSession(ctx, env.commandModel, usage, costUsd, (Date.now() - started) / 1000);
     afterTurn(ctx, trimmed, reply.trim());
     return finish({ reply: reply.trim() || "…", actions: [], cost_usd: costUsd }, true);
   }
 
-  // ACT LANE → claude-sonnet-5 streamed tool-use loop.
+  // ACT LANE → gpt-4.1-mini streamed tool-use loop.
   const systemBlocks = await buildSystemBlocks("act", dynamicContext);
   const actions: CommandResult["actions"] = [];
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: trimmed }];
@@ -461,7 +461,7 @@ export async function runCommandBrainStream(
     messages.push({ role: "user", content: results });
   }
 
-  const costUsd = haikuCost + computeCostUsd(model, usage);
+  const costUsd = computeCostUsd(model, usage);
   await logSession(ctx, model, usage, costUsd, (Date.now() - started) / 1000);
   await recordActLane(ctx, trimmed, actions, reply, costUsd);
   afterTurn(ctx, trimmed, reply);

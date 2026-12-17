@@ -20,9 +20,12 @@ export async function readGoogle(
   month: string,
   f: typeof fetch = fetch,
   now = new Date(),
+  onlyDay?: string,
 ): Promise<Aggregate> {
-  const startDate = month + "-01";
-  const endDate = reportingEnd(month, now, source === "gsc" ? 3 : 1);
+  const startDate = onlyDay ?? month + "-01";
+  const latest = reportingEnd(month, now, source === "gsc" ? 3 : 1);
+  const endDate = onlyDay ?? latest;
+  if (onlyDay && (!onlyDay.startsWith(month + "-") || onlyDay > latest)) throw Error("Incomplete day");
   if (endDate < startDate || !googleConfigured(source))
     throw Error("No complete day or missing configuration");
   const request: typeof fetch = (input, init) =>

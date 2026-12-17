@@ -1,12 +1,13 @@
 "use client";
 
+import {isRetired} from "@/lib/marketing/portfolio";
 import {reportedMoney} from "./derive";
 import type { useHud } from "./data";
 import { C, F } from "./theme";
 
 export default function BrandsView({ hud }: { hud: ReturnType<typeof useHud> }) {
-  const engines = hud.brands.filter((b) => b.tier === "engine");
-  const cron = hud.brands.filter((b) => b.tier === "cron_only");
+  const engines = hud.brands.filter((b) => !isRetired(b) && b.tier === "engine");
+  const cron = hud.brands.filter((b) => !isRetired(b) && b.tier === "cron_only");
   const cpo = hud.metrics?.cost_per_outcome ?? [];
 
   const metricCards = (b: (typeof engines)[number]) => {

@@ -15,7 +15,7 @@ export async function GET() {
       .select("thread_key", { count: "exact", head: true })
       .is("reviewed_at", null)
       .like("category", category);
-  const [jobs, inbox, unsynced, optouts, interest, review, sales, local] = await Promise.all([
+  const [jobs, inbox, unsynced, optouts, interest, review, sales, local, pulse] = await Promise.all([
     db
       .from("bright_control")
       .select("slug,cadence,zone,paused,due_at,ran_at,outcome,success_at,policy,checked_at,report_at"),
@@ -31,6 +31,7 @@ export async function GET() {
     pending("Needs review"),
     db.from("bright_sales_latest").select("source,attempted,success,as_of,issue,metrics"),
     localSales().health(),
+    db.from("bright_pulses").select("checked_at,rejected,ghl,google,overdue_relays,brief_ok,schedule_issues").order("checked_at",{ascending:false}).limit(1).maybeSingle(),
   ]);
   if (jobs.error || inbox.error || unsynced.error) return apiError(503, "Operations unavailable");
   const readings = unpack(sales.data ?? []);
@@ -40,6 +41,7 @@ export async function GET() {
     {
       ...systemHealth(groupJobs(jobs.data as Job[]), inbox.data, Date.now()),
       pending: unsynced.count,
+      watchdog: pulse.error ? null : pulse.data,
       sales: sales.error ? null : { gaps, relay, held: readings.hold.value?.waiting ?? null },
       outreach: [optouts, interest, review].some((r) => r.error || r.count == null)
         ? null

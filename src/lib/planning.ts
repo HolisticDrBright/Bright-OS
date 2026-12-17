@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isRetired } from "./marketing/portfolio";
 import { roster } from "./relay";
 
 export const businesses = [
@@ -11,13 +12,15 @@ export const businesses = [
   "Longevity Program",
   "AI Longevity Pro",
   "Petwell",
+  "Software portfolio",
+  "Bright 14",
   "Real estate",
   "Across businesses",
 ] as const;
 export const businessLabel = (value: string) =>
   value === "Corporate Wellness Program" ? "Corporate Wellness" : value;
 export const businessOptions = (brands: string[]) =>
-  Array.from(new Set([...businesses, ...brands.map(businessLabel)])).sort();
+  Array.from(new Set([...businesses, ...brands.filter(name=>!isRetired({name})).map(businessLabel)])).sort();
 export const channels = ["Referral", "Website", "Partnership", "Affiliate", "Campaign", "Other"] as const;
 export const salesStages = ["Discovery", "Qualified", "Proposal", "Booked", "Won", "Closed"] as const;
 export const testStages = ["Proposed", "Running", "Adopt", "Revise", "Stop"] as const;

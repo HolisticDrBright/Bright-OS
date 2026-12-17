@@ -61,7 +61,7 @@ interface HudState {
   tasks: TaskWithRels[];
   reports: TaskWithRels[];
   coreError:boolean;
-  operations:(ReturnType<typeof systemHealth>&{pending:number;asOf:number;sales?:{gaps:number;relay:string;held:number|null}|null;outreach?:{optouts:number;interest:number;review:number}|null})|null;
+  operations:(ReturnType<typeof systemHealth>&{pending:number;asOf:number;watchdog?:Pick<import("@/lib/performance/model").Pulse,"checked_at"|"rejected"|"ghl"|"google"|"overdue_relays"|"brief_ok"|"schedule_issues">|null;sales?:{gaps:number;relay:string;held:number|null}|null;outreach?:{optouts:number;interest:number;review:number}|null})|null;
   decisions: DecisionJoined[];
   events: HeartbeatEventRow[];
   brands: BrandRow[];
