@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Update, UserFromGetMe } from "grammy/types";
 
 vi.mock("@/lib/supabase/admin", () => import("../helpers/admin-mock"));
-vi.mock("@anthropic-ai/sdk", () => import("../helpers/anthropic-mock"));
+vi.mock("@/lib/claude/openai", () => import("../helpers/anthropic-mock"));
 
 import { createBot } from "@/lib/telegram/bot";
 import { POST as WEBHOOK } from "@/app/api/telegram/webhook/route";

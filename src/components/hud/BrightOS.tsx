@@ -7,6 +7,7 @@ import { C, F, chime, isoWeekLabel } from "./theme";
 import { deriveDecisions, deriveFleet } from "./derive";
 import Executive from "./Executive";
 import Performance from "./Performance";
+import MarketingStudio from "./MarketingStudio";
 import { heartbeat } from "@/lib/performance/insights";
 import Sales from "./Sales";
 import Control from "./Control";
@@ -25,7 +26,7 @@ import type { Draft, PlanningData } from "@/lib/planning";
 import "./workflow.css";
 
 const TABS = [
-  ["executive", "EXECUTIVE"], ["mobile","APPROVALS"], ["performance","PERFORMANCE"], ["business","BUSINESS"], ["sales","SALES"], ["pipeline","PIPELINE"],
+  ["executive", "EXECUTIVE"], ["mobile","APPROVALS"], ["performance","PERFORMANCE"], ["marketing","CAMPAIGN STUDIO"], ["business","BUSINESS"], ["sales","SALES"], ["pipeline","PIPELINE"],
   ["board","BOARD"], ["analytics","HANDOFFS & COSTS"], ["control","AUTOMATIONS"],
   ["knowledge","KNOWLEDGE"], ["advisory","ADVISORY"], ["brands","BRANDS"], ["command","COMMAND"], ["memory","MEMORY"]
 ] as const;
@@ -193,6 +194,7 @@ function Shell() {
           {tab === "brands" && <BrandsView hud={hud} />}
           {tab === "business" && <BusinessView />}
           {tab === "performance" && <Performance {...ctx} />}
+          {tab === "marketing" && <MarketingStudio {...ctx} />}
           {tab === "sales" && <Sales {...ctx} />}
           {tab === "analytics" && <AnalyticsView hud={hud} draft={draft} />}
           {tab === "memory" && <MemoryView hud={hud} showStamp={showStamp} sound={sound} />}

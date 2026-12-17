@@ -1,12 +1,13 @@
-import Anthropic from "@anthropic-ai/sdk";
+import OpenAICommands from "./openai";
+import type Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { env } from "@/lib/env";
+
 import type { UsageLike } from "./pricing";
 
-/** Shared cached Anthropic client (brain, working memory, memory extractor). */
+/** Shared cached OpenAI client (brain, working memory, memory extractor). */
 let cachedClient: Anthropic | null = null;
 export function client(): Anthropic {
-  if (!cachedClient) cachedClient = new Anthropic({ apiKey: env.anthropicApiKey });
+  if (!cachedClient) cachedClient = new OpenAICommands() as unknown as Anthropic;
   return cachedClient;
 }
 /** Test hook. */
@@ -15,7 +16,7 @@ export function __resetAnthropicClient() {
 }
 
 /**
- * Log an OS-core Claude call to agent_sessions with REAL token costs —
+ * Log an OS-core OpenAI call to agent_sessions with REAL token costs —
  * the guardrail is that every call is accounted for, including the small
  * memory-maintenance ones.
  */
