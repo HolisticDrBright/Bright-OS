@@ -5,6 +5,7 @@ import { HudDataProvider, useHud } from "./data";
 import { Boot, Particles, Stamp } from "./chrome";
 import { C, F, chime, isoWeekLabel } from "./theme";
 import { deriveDecisions, deriveFleet } from "./derive";
+import Intelligence from "./Intelligence";
 import Executive from "./Executive";
 import Performance from "./Performance";
 import MarketingStudio from "./MarketingStudio";
@@ -26,7 +27,7 @@ import type { Draft, PlanningData } from "@/lib/planning";
 import "./workflow.css";
 
 const TABS = [
-  ["executive", "EXECUTIVE"], ["mobile","APPROVALS"], ["performance","PERFORMANCE"], ["marketing","CAMPAIGN STUDIO"], ["business","BUSINESS"], ["sales","SALES"], ["pipeline","PIPELINE"],
+  ["executive", "EXECUTIVE"], ["intelligence","REVENUE"], ["mobile","APPROVALS"], ["performance","PERFORMANCE"], ["marketing","CAMPAIGN STUDIO"], ["business","BUSINESS"], ["sales","SALES"], ["pipeline","PIPELINE"],
   ["board","BOARD"], ["analytics","HANDOFFS & COSTS"], ["control","AUTOMATIONS"],
   ["knowledge","KNOWLEDGE"], ["advisory","ADVISORY"], ["brands","BRANDS"], ["command","COMMAND"], ["memory","MEMORY"]
 ] as const;
@@ -192,6 +193,7 @@ function Shell() {
           {tab === "control" && <Control {...ctx} />}
           {tab === "board" && <BoardView {...ctx} />}
           {tab === "brands" && <BrandsView hud={hud} />}
+          {tab === "intelligence" && <Intelligence />}
           {tab === "business" && <BusinessView />}
           {tab === "performance" && <Performance {...ctx} />}
           {tab === "marketing" && <MarketingStudio {...ctx} />}
