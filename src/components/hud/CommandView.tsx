@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {quickBrief,readBrief} from "@/lib/jarvis";
 import type { ViewCtx } from "./BrightOS";
 import NeuralCanvas, { buildClusters } from "./NeuralCanvas";
 import { DiffLines, HexAvatar, SectionLabel } from "./chrome";
@@ -131,8 +132,8 @@ export default function CommandView(ctx: ViewCtx) {
       const neural = v ? /natural|neural|online/i.test(v.name) : false;
       u.rate = neural ? 1.04 : 1.0;
       u.pitch = neural ? 1 : 0.9;
-      u.onend = finishUtterance;
-      u.onerror = finishUtterance;
+      const generation=genRef.current;
+      u.onend = u.onerror = () => { if(generation===genRef.current)finishUtterance(); };
       window.speechSynthesis.speak(u);
     },
     [finishUtterance],
@@ -260,19 +261,13 @@ export default function CommandView(ctx: ViewCtx) {
         signal: ttsAbortRef.current.signal,
       }).catch(() => null);
       ttsChainRef.current = ttsChainRef.current.then(async () => {
-        if (genRef.current !== myGen) {
-          finishUtterance();
-          return;
-        }
+        if (genRef.current !== myGen) return;
         const res = await fetchP;
-        if (genRef.current !== myGen) {
-          finishUtterance();
-          return;
-        }
+        if (genRef.current !== myGen) return;
         if (res && res.ok) {
           markFirstAudio(res.headers.get("x-tts-model") ?? undefined);
           await playStreamingAudio(res);
-          finishUtterance();
+          if(genRef.current===myGen) finishUtterance();
           return;
         }
         // Cloud voice unavailable — degrade to the browser voice and say
@@ -299,7 +294,7 @@ export default function CommandView(ctx: ViewCtx) {
             },
           ]);
         }
-        speakBrowser(clean);
+        if(genRef.current===myGen) speakBrowser(clean);
       });
     },
     [speakBrowser, playStreamingAudio, finishUtterance, markFirstAudio],
@@ -377,10 +372,18 @@ export default function CommandView(ctx: ViewCtx) {
       setThinking(true);
       chime(sound, 740, 0.15);
       if (speak) resetSpeech();
+      const generation=genRef.current;
       laneRef.current = "";
       latencyRef.current = { osId, t0: performance.now(), firstDelta: 0, firstAudioDone: false };
       let streamed = "";
       try {
+        const brief=quickBrief(text);
+        if(brief){
+          const reply=await readBrief(brief);
+          setChat(c=>c.map(m=>m.id===osId?{...m,text:reply,meta:"Jarvis · read-only"}:m));
+          if(speak&&generation===genRef.current)speakChunked(reply);
+          return;
+        }
         const out = await hud.sendCommandStream(text, via, {
           onStatus: (_text, lane) => {
             if (lane) laneRef.current = lane;
@@ -392,7 +395,7 @@ export default function CommandView(ctx: ViewCtx) {
             setChat((c) => c.map((m) => (m.id === osId ? { ...m, text: streamed } : m)));
             // The conversational lanes speak live, sentence by sentence; the act
             // lane speaks its final reply once so it never reads tool chatter.
-            if (speak && (laneRef.current === "chat" || laneRef.current === "bye")) {
+            if (speak && generation===genRef.current && (laneRef.current === "chat" || laneRef.current === "bye")) {
               pendingRef.current += delta;
               flushSentences(false);
             }
@@ -407,7 +410,7 @@ export default function CommandView(ctx: ViewCtx) {
         if (lat) metaParts.push(`total ${((performance.now() - lat.t0) / 1000).toFixed(1)}s`);
         if (out.cost_usd > 0) metaParts.push(`$${out.cost_usd.toFixed(4)}`);
         setChat((c) => c.map((m) => (m.id === osId ? { ...m, text: out.reply, meta: metaParts.join(" · ") } : m)));
-        if (speak) {
+        if (speak && generation===genRef.current) {
           if (laneRef.current === "chat" || laneRef.current === "bye") flushSentences(true);
           else speakChunked(out.reply);
         }
@@ -547,6 +550,25 @@ export default function CommandView(ctx: ViewCtx) {
     setConvo(true);
     startListening();
   }, [orb, sound, resetSpeech, startListening]);
+
+  const stopVoice=useCallback(()=>{
+    convoRef.current=false;
+    setConvo(false);
+    recRef.current?.cancel();
+    recRef.current=null;
+    resetSpeech();
+    setOrb("idle");
+  },[resetSpeech]);
+  useEffect(()=>{
+    const escape=(e:KeyboardEvent)=>{if(e.key==="Escape")stopVoice()};
+    window.addEventListener("keydown",escape);
+    return ()=>{
+      window.removeEventListener("keydown",escape);
+      convoRef.current=false;
+      recRef.current?.cancel();
+      resetSpeech();
+    };
+  },[stopVoice]);
 
   const decide = useCallback(
     async (d: DecisionVM, action: "approve" | "reject" | "discuss") => {
@@ -696,6 +718,10 @@ export default function CommandView(ctx: ViewCtx) {
               <div style={{ alignSelf: "flex-start", fontFamily: F.mono, fontSize: 11, color: C.cyan, animation: "ledBlink 1.2s ease-in-out infinite" }}>▌ reactor brain working…</div>
             )}
             <div ref={chatEndRef} />
+          </div>
+          <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",fontFamily:F.rajdhani,fontSize:12,color:C.cyan}}>
+            <strong>JARVIS</strong>
+            {["Operations brief","Campaign check","Stop voice · Esc"].map((label,i)=><button key={label} type="button" disabled={i!==2&&(thinking||orb==="listening")} onClick={()=>i===2?stopVoice():void sendCmd(label)} style={{background:"transparent",color:i===2?C.body:C.cyan,border:"1px solid rgba(0,212,255,.35)",borderRadius:6,padding:"5px 9px",cursor:"pointer"}}>{label}</button>)}
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <span style={{ fontFamily: F.mono, color: C.cyan, fontSize: 13 }}>❯</span>
