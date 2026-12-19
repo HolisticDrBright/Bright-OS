@@ -1,5 +1,6 @@
 "use client";
 
+import PracticeTotals from "./PracticeTotals";
 import { useState } from "react";
 import { emptyBook, fields, fromCSV, monthsFor, rollup, sources, toCSV, totals, validEntry } from "./business";
 import "./business.css";
@@ -145,6 +146,7 @@ function YearBook({year,setYear}:{year:number;setYear:(year:number)=>void}){
       </section>
     </div>
     <p>Count rescheduled visits once on the final date. Record each payment once with the collecting source. Net collections subtract refunds. After costs also subtracts entered costs.</p>
+    <PracticeTotals />
     <BusinessSources key={months[month]} month={months[month]} rows={rows} replace={replacement=>{
        const next=book.slice();next.splice(start,sources.length,...replacement);save(next);
     }}/>
