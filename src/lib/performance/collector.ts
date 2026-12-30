@@ -3,6 +3,7 @@ import path from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { googleConfigured, readGoogle } from "../business-google";
+import { googleReason } from "../google-report-diagnostics";
 import { todayPT } from "../business-metrics";
 import { b2b, concern, identity, shift, snapshot, type Pulse, type Slice } from "./model";
 import { latest, saveSlice } from "./store";
@@ -133,12 +134,14 @@ async function providers(db: SupabaseClient, today: string, now: Date) {
   for (const source of ["ga4", "gsc"] as const) {
     if (!googleConfigured(source)) continue;
     if (status.google === "off") status.google = "ok";
+    let stage: "read" | "write" = "read";
     try {
       const day = shift(today, source === "ga4" ? -1 : -3);
       const result = await readGoogle(source, day.slice(0, 7), fetch, now, day);
       const metrics = Object.fromEntries(
         Object.entries(result.metrics).filter(([, n]) => n != null),
       ) as Record<string, number>;
+      stage = "write";
       await write(
         {
           business: "clinic",
@@ -151,8 +154,9 @@ async function providers(db: SupabaseClient, today: string, now: Date) {
         },
         "google",
       );
-    } catch {
+    } catch (error) {
       status.google = "error";
+      console.warn("[performance] Google", source, stage === "write" ? "persistence" : googleReason(error));
     }
   }
   return { status, imported };
