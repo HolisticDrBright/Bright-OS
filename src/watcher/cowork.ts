@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { receiptFilename, safeReceiptReason, writeReceiptStatus, type ReceiptObservation } from "./cowork-diagnostics";
 
 const schema = z
   .object({
@@ -134,25 +135,33 @@ export function watchReports(db: SupabaseClient, vault: string) {
       const root = await fs.realpath(vault);
       if (path.relative(root, await fs.realpath(dir)) !== path.join("BrightOS", "Agent Reports", "Cowork"))
         throw Error("path");
+      const observations: ReceiptObservation[] = [];
       for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
         const file = entry.name;
-        if (!entry.isFile() || !/^\d{4}-\d\d-\d\d-\d{4} [a-z0-9_-]+\.md$/i.test(file)) continue;
+        if (!receiptFilename.test(file)) continue;
+        if (!entry.isFile()) {
+          observations.push({ file, reason: "not-regular-file" });
+          continue;
+        }
         try {
           const full = path.join(dir, file),
             stat = await fs.lstat(full);
-          if (!stat.isFile() || stat.size > 64000 || Date.now() - stat.mtimeMs < 2500) continue;
+          if (!stat.isFile()) { observations.push({ file, reason: "not-regular-file" }); continue; }
+          if (stat.size > 64000) { observations.push({ file, reason: "too-large" }); continue; }
+          if (Date.now() - stat.mtimeMs < 2500) { observations.push({ file, reason: "not-stable" }); continue; }
           const key = stat.mtimeMs + "-" + stat.size;
-          if (done.get(file) === key) continue;
+          if (done.get(file) === key) { observations.push({ file, reason: "accepted" }); continue; }
           await ingest(db, await fs.readFile(full, "utf8"), vault);
           done.set(file, key);
+          observations.push({ file, reason: "accepted" });
         } catch (e) {
-          console.warn(
-            "[Cowork] skipped",
-            file,
-            e instanceof z.ZodError ? "invalid metadata" : e instanceof Error ? e.message : "unknown",
-          );
+          const reason = safeReceiptReason(e instanceof Error ? e.message : null, e instanceof z.ZodError);
+          observations.push({ file, reason });
+          console.warn("[Cowork] skipped", file, reason);
         }
       }
+      try { await writeReceiptStatus(dir, observations); }
+      catch { console.warn("[Cowork] receipt status file unavailable"); }
     } catch {
       console.warn("[Cowork] report folder unavailable");
     } finally {
