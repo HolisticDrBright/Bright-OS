@@ -8,7 +8,7 @@ const reasons = [
   "accepted", "not-regular-file", "not-stable", "too-large", "invalid-metadata",
   "format", "field", "timestamp", "sections", "schedule lookup",
   "unknown or ambiguous schedule", "brief path missing", "brief unavailable",
-  "conflicting receipt", "receipt insert", "filesystem-or-unknown",
+  "conflicting receipt", "receipt insert", "receipt readback", "path", "filesystem-or-unknown",
 ] as const;
 export type ReceiptReason = (typeof reasons)[number];
 export function safeReceiptReason(message: unknown, invalidMetadata = false): ReceiptReason {
