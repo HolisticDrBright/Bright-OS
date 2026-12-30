@@ -1,4 +1,5 @@
 import { getAccessToken } from "./gsc";
+import { GoogleReadError, statusReason } from "./google-report-diagnostics";
 import { aggregateSchema, feedFields, todayPT, type Aggregate } from "./business-metrics";
 
 export function reportingEnd(month: string, now: Date, lag: number) {
@@ -25,16 +26,14 @@ export async function readGoogle(
   const startDate = onlyDay ?? month + "-01";
   const latest = reportingEnd(month, now, source === "gsc" ? 3 : 1);
   const endDate = onlyDay ?? latest;
-  if (onlyDay && (!onlyDay.startsWith(month + "-") || onlyDay > latest)) throw Error("Incomplete day");
-  if (endDate < startDate || !googleConfigured(source))
-    throw Error("No complete day or missing configuration");
+  if (onlyDay && (!onlyDay.startsWith(month + "-") || onlyDay > latest)) throw new GoogleReadError("incomplete-day");
+  if (!googleConfigured(source)) throw new GoogleReadError("configuration");
+  if (endDate < startDate) throw new GoogleReadError("incomplete-day");
   const request: typeof fetch = (input, init) =>
     f(input, { ...init, signal: AbortSignal.timeout(12000), cache: "no-store", redirect: "error" });
-  const token = await getAccessToken(
-    request,
-    now,
-    source === "ga4" ? "analytics.readonly" : "webmasters.readonly",
-  );
+  let token: string;
+  try { token = await getAccessToken(request, now, source === "ga4" ? "analytics.readonly" : "webmasters.readonly"); }
+  catch { throw new GoogleReadError("token"); }
   const url =
     source === "ga4"
       ? "https://analyticsdata.googleapis.com/v1beta/properties/" +
@@ -44,21 +43,23 @@ export async function readGoogle(
         encodeURIComponent(process.env.BRIGHT_GSC_SITE!) +
         "/searchAnalytics/query";
   async function query(body: unknown) {
-    const r = await request(url, {
+    let r: Response;
+    try { r = await request(url, {
       method: "POST",
       headers: { authorization: "Bearer " + token, "content-type": "application/json" },
       body: JSON.stringify(body),
-    });
-    if (!r.ok) throw Error("Provider unavailable");
-    const result = await r.json();
+    }); } catch { throw new GoogleReadError("provider-unavailable"); }
+    if (!r.ok) throw new GoogleReadError(statusReason(r.status));
+    let result; try { result = await r.json(); } catch { throw new GoogleReadError("invalid-report"); }
+    if (!result || typeof result !== "object" || (result.rows != null && !Array.isArray(result.rows))) throw new GoogleReadError("invalid-report");
     if (
       result.metadata?.subjectToThresholding ||
       result.metadata?.dataLossFromOtherRow ||
       result.metadata?.samplingMetadatas?.length
     )
-      throw Error("Incomplete report");
+      throw new GoogleReadError("incomplete-report");
     if (source === "ga4" && result.metadata?.timeZone !== "America/Los_Angeles")
-      throw Error("Check property time zone");
+      throw new GoogleReadError("property-time-zone");
     return result.rows ?? [];
   }
   const metrics: Aggregate["metrics"] = {};
@@ -70,7 +71,7 @@ export async function readGoogle(
       dataState: "final",
       aggregationType: "byProperty",
     });
-    if (rows.length !== 1) throw Error("Missing property totals");
+    if (rows.length !== 1) throw new GoogleReadError("missing-totals");
     metrics.clicks = rows[0].clicks;
     metrics.impressions = rows[0].impressions;
   } else {
@@ -91,7 +92,7 @@ export async function readGoogle(
       }),
     ]);
     const number = (v: unknown) => (typeof v === "string" && /^\d+$/.test(v) ? Number(v) : null);
-    if (totals.length !== 1) throw Error("Missing analytics totals");
+    if (totals.length !== 1) throw new GoogleReadError("missing-totals");
     feedFields.ga4.slice(0, 3).forEach((key, i) => {
       metrics[key] = number(totals[0].metricValues?.[i]?.value);
     });
