@@ -2,6 +2,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { persistReceipt } from "./cowork-persistence";
+import { readReceiptFile } from "./cowork-recovery";
 import { receiptFilename, safeReceiptReason, writeReceiptStatus, type ReceiptObservation } from "./cowork-diagnostics";
 
 const schema = z
@@ -115,13 +117,15 @@ export async function ingest(db: SupabaseClient, raw: string, vault?: string) {
     }
   }
   const table = manual ? "bright_manual_reports" : "bright_runs";
-  const { error } = manual ? await db.from(table).insert(row) : await db.from(table).insert({ ...row, slug });
-  if (error?.code === "23505") {
-    let q = db.from(table).select("outcome,report").eq("ran_at", row.ran_at);
-    if (!manual) q = q.eq("slug", slug);
-    const { data } = await q.single();
-    if (data?.report !== row.report || data?.outcome !== row.outcome) throw Error("conflicting receipt");
-  } else if (error) throw Error("receipt insert");
+  const status = await persistReceipt(row,
+    () => manual ? db.from(table).insert(row) : db.from(table).insert({ ...row, slug }),
+    () => {
+      let q = db.from(table).select("outcome,report").eq("ran_at", row.ran_at);
+      if (!manual) q = q.eq("slug", slug);
+      return q.single();
+    },
+  );
+  return { status, executionKey: (manual ? "manual" : slug) + ":" + row.ran_at };
 }
 
 export function watchReports(db: SupabaseClient, vault: string) {
@@ -151,7 +155,7 @@ export function watchReports(db: SupabaseClient, vault: string) {
           if (Date.now() - stat.mtimeMs < 2500) { observations.push({ file, reason: "not-stable" }); continue; }
           const key = stat.mtimeMs + "-" + stat.size;
           if (done.get(file) === key) { observations.push({ file, reason: "accepted" }); continue; }
-          await ingest(db, await fs.readFile(full, "utf8"), vault);
+          await ingest(db, await readReceiptFile(vault, file), vault);
           done.set(file, key);
           observations.push({ file, reason: "accepted" });
         } catch (e) {
