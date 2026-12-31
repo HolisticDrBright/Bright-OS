@@ -30,7 +30,9 @@ export const profiles = [
   profile("soluna","Soluna","app",["TikTok","Instagram","App Store"],"Make space for reflection and explore the Soluna experience.","Explore Soluna"),
   profile("sprout","Sprout","app",["TikTok","Instagram","Pinterest","App Store"],"Keep plant-care routines organized and see the Sprout experience.","Explore Sprout"),
   profile("wake","Wake Riot","game",["TikTok","YouTube","Creator","App Store"],"Watch original Wake Riot gameplay and explore the next release.","Watch gameplay"),
-  profile("tide","TideSlingers","game",["TikTok","YouTube","Creator","App Store"],"See original TideSlingers gameplay and follow the game's progress.","Watch gameplay")
+  profile("tide","TideSlingers","game",["TikTok","YouTube","Creator","App Store"],"See original TideSlingers gameplay and follow the game's progress.","Watch gameplay"),
+  profile("pocket","Pocket Grove","game",["YouTube","Instagram","App Store","Email"],"Parents can explore an age-appropriate introduction to money concepts through play. See the parent information and available release.","Explore parent information"),
+  profile("sunberry","Sunberry Cove","game",["YouTube","Instagram","App Store","Email"],"Parents can explore a fictional educational gardening and herbal-themed game. See parent information and available release.","Explore parent information")
 ] as const;
 export const getProfile=(id:string)=>profiles.find(p=>p.id===id);
 export const funnels:Record<Vertical,readonly [string,string,string,string,string]> = {
