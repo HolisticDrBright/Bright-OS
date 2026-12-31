@@ -1,5 +1,5 @@
 import {z} from "zod";
-import { getProfile, media } from "./portfolio";
+import { getProfile, media, isMarketplaceChannel, isMarketplaceListing } from "./portfolio";
 import { safePublicUrl, validWindow, pacificToday } from "./math";
 const scope=z.string().refine(s=>Boolean(getProfile(s)),"Choose an approved active campaign lane");
 const clean=(n:number)=>z.string().trim().max(n).refine(s=>!/(?:\S+@\S+\.\S+|\b\d{3}[-. )]+\d{3}[-. ]\d{4}\b|https?:\/\/\S+\?)/i.test(s),"Remove contact information and identifiable URL parameters");
@@ -19,6 +19,7 @@ export const referral=z.object({kind:z.literal("referral"),scope,target:key,mont
 export const payload=z.discriminatedUnion("kind",[campaign,creator,measurement,referral]).superRefine((p,ctx)=>{
  const fail=(message:string)=>ctx.addIssue({code:"custom",message});
  if(p.kind==="campaign"){
+  if(isMarketplaceChannel(p.channel)&&(p.scope!=="digital"||(p.landing&&!isMarketplaceListing(p.channel,p.landing))))fail("Marketplace campaigns belong to Bright Digital only; use an untagged public platform listing or leave draft destination blank.");
   if(p.stage==="approved"&&(!p.landing||!Object.values(p.gates).every(Boolean)||p.budgetCents===null))fail("Approve destination, tracking, policy, creative, launch readiness and an explicit budget (0 for no paid spend).");
  }
  if(p.kind==="creator"){
