@@ -25,7 +25,7 @@ export const profiles = [
   profile("desktop","AI Desktop Pro","app",["YouTube","LinkedIn","Product Hunt"],"Watch a walkthrough of the upcoming desktop workflow. Explore the product preview and join the interest list.","Join the waitlist","https://ailongevitypro.app/desktop","AI Desktop Pro","Desktop preview"),
   profile("vaine","vAIne","app",["Instagram","TikTok","YouTube","Creator","App Store"],"Explore a skincare workflow that helps you organize routines and research product information.","Explore vAIne"),
   profile("petwell","Petwell","app",["Instagram","TikTok","Creator","App Store"],"Keep your dog's routines and care history organized in one place. Explore the Petwell preview.","Explore Petwell"),
-  profile("quantum","Quantum Mind","app",["YouTube","Instagram","App Store"],"Explore guided relaxation and wellness content at your own pace.","Explore Quantum Mind"),
+  profile("quantum","Quantum Mind","app",["Instagram","YouTube","Email","SEO","Creator","App Store","Google Play","TikTok"],"Rehearse a particular moment with a familiar image and guided audio.","Explore Quantum Mind","https://quantummindapp.com/"),
   profile("wealth","Wealth OS","app",["YouTube","Email","Google Search"],"See an organized view of financial information and planning workflows. Explore a software demo without promises of investment returns.","Explore Wealth OS"),
   profile("soluna","Soluna","app",["TikTok","Instagram","App Store"],"Make space for reflection and explore the Soluna experience.","Explore Soluna"),
   profile("sprout","Sprout","app",["TikTok","Instagram","Pinterest","App Store"],"Keep plant-care routines organized and see the Sprout experience.","Explore Sprout"),
