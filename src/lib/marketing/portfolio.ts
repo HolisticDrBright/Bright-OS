@@ -4,7 +4,7 @@ export const internal = ["AgentOS", "ABC AI OS", "Bright OS", "Mission Control V
 export const isRetired = (brand: {name:string; metrics?: Record<string,unknown>}) =>
   (retired as readonly string[]).includes(brand.name) || brand.metrics?.portfolio_archived === true;
 export const people = ["Codex","Cowork","Alyssa","Dr. Bright"] as const;
-export const media = ["Google Search","Google Maps","Meta","Instagram","TikTok","YouTube","LinkedIn","Email","Instantly","Creator","SEO","App Store","Apple Ads","Google Play","Product Hunt","Pinterest","Community"] as const;
+export const media = ["Google Search","Google Maps","Meta","Instagram","TikTok","YouTube","LinkedIn","Email","Instantly","Creator","SEO","App Store","Apple Ads","Google Play","Product Hunt","Pinterest","Community","Upwork","Fiverr"] as const;
 export type Medium = typeof media[number];
 type Vertical = "clinic"|"program"|"b2b"|"shop"|"app"|"game"|"challenge"|"affiliate";
 type Profile = {id:string; name:string; brand:string; vertical:Vertical; channels:Medium[]; pitch:string; cta:string; landing:string; offer:string};
@@ -17,7 +17,7 @@ export const profiles = [
   profile("longevity-program","Longevity Program","program",["YouTube","Instagram","Email"],"Learn about healthy aging and everyday habits in a practical educational masterclass.","Explore enrollment","","Longevity Program"),
   profile("corporate","Corporate Wellness","b2b",["LinkedIn","Instantly","Google Search"],"Bring a practical workplace wellness workshop to your team. Start with a short discovery conversation about your goals.","Request a discovery call","https://holisticdrbright.com/corporate/","Corporate Wellness Program","Workplace wellness workshop"),
   profile("executive","Executive Wellness","b2b",["LinkedIn","Instantly","Creator"],"Explore a private executive wellness overview designed around busy schedules. Discuss the scope in a discovery conversation.","Request an overview","","Corporate Wellness Program","Private executive wellness overview"),
-  profile("digital","Bright Digital Solutions","b2b",["Google Search","Instantly","LinkedIn"],"See where your business website could make its services easier to find. Request a reviewed, specific website and SEO audit.","Request an audit","https://brightdigitalsolutions.ai/",undefined,"Website and SEO audit"),
+  profile("digital","Bright Digital Solutions","b2b",["Google Search","Instantly","LinkedIn","Upwork","Fiverr"],"See where your business website could make its services easier to find. Request a reviewed, specific website and SEO audit.","Request an audit","https://brightdigitalsolutions.ai/",undefined,"Website and SEO audit"),
   profile("dspiked","D-Spiked","shop",["Instagram","TikTok","Email","Creator"],"Meet D-Spiked. Explore the product information, ingredients and how to make an informed choice.","Explore D-Spiked","https://dspiked.com/",undefined,"Product discovery"),
   profile("holystic","Holystic Solutions","affiliate",["SEO","Email","Instagram"],"Discover a curated collection of products and resources. Review the product information and any affiliate disclosures.","Explore the directory","","Holystic Solutions","Product and affiliate discovery"),
   profile("bright14","Bright 14","challenge",["Instagram","Email"],"Choose one everyday routine and practice it for 14 days. Join free before the enrollment deadline.","Explore Bright 14","","The Holistic Approach","Free 14-day challenge"),
@@ -45,6 +45,19 @@ export const funnels:Record<Vertical,readonly [string,string,string,string,strin
  challenge:["Reach","Launch page visits","Eligible registrations","Participants","Completions"],
  affiliate:["Reach","Directory visits","Affiliate clicks","Attributed orders","Approved commission orders"]
 };
+// Marketplace discovery and contracting stay inside the platform. No external tracking URLs.
+export const isMarketplaceChannel=(channel:string)=>channel==="Upwork"||channel==="Fiverr";
+export function isMarketplaceListing(channel:string,raw:string):boolean{
+ try{
+  const u=new URL(raw);
+  if(u.protocol!=="https:"||u.username||u.password||u.port||u.search||u.hash)return false;
+  if(channel==="Upwork")return ["upwork.com","www.upwork.com"].includes(u.hostname)&&/^\/services\/product\/[a-z0-9-]+-\d+\/?$/i.test(u.pathname);
+  if(channel==="Fiverr")return ["fiverr.com","www.fiverr.com"].includes(u.hostname)&&/^\/[a-z0-9_-]+\/[a-z0-9_-]+\/?$/i.test(u.pathname)&&!/^\/(?:users|categories|search|login|join|account|support|settings|orders|inbox|gigs|business|seller|buyer|pro)\//i.test(u.pathname);
+  return false;
+ }catch{return false;}
+}
+export const campaignFunnel=(vertical:Vertical,channel:string):readonly [string,string,string,string,string] =>
+ isMarketplaceChannel(channel)?["Listing visitors","Qualified inquiries","Funded orders or contracts","Delivered orders","Paid completed orders"]:funnels[vertical];
 export const team = [
  {owner:"Codex",job:"Build and verify landing pages, public tracking links, aggregate event instrumentation, conversion QA and creative drafts."},
  {owner:"Cowork",job:"Research positioning, competitors, audience questions and evidence; draft one campaign test at a time."},
@@ -64,6 +77,7 @@ export const integrations = [
  ["Shopify","D-Spiked sales verified; sessions conflict"],
  ["Stripe","Approved aggregate only; verify gap-filled values"],
  ["Apollo / Sellbird / Instantly","Review only; existing campaign restrictions"],
+ ["Upwork / Fiverr","Separate authorized team access and manual verified aggregates; no automated bidding, paid credits, off-platform diversion or live listing without approval"],
  ["Google Ads / TikTok Ads / LinkedIn Ads","Authorization and account scope required"],
  ["Apple Ads / Merchant Center","Authorization and eligibility required"],
  ["Apple App Store Connect / Google Play","Read-only API or approved aggregate export required"],
